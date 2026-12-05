@@ -1,0 +1,55 @@
+# Fitness Log — Backlog
+
+Kapsam dışı ama ileride yapılabilecek fikirler.
+
+- Wear OS eşlik uygulaması
+- Bulut yedekleme (Firebase/Supabase)
+- Plaka hesaplayıcı (barbell plate calculator)
+- Süperset ve drop set desteği
+- Sekmeler için özel vector ikonlar (launcher ikonu Adım 10'da eklendi)
+- Room eklenince yedekleme kuralları (`dataExtractionRules` / `fullBackupContent`) kararı — Adım 02 adayı
+- detekt 2.x kararlı çıkınca `dev.detekt` plugin'ine geçiş (Gradle 10 deprecation uyarıları)
+- Compose'a özel detekt kuralları (`io.nlopez.compose.rules:detekt`)
+- CI'da hata durumunda `app/build/reports/**` dosyalarını artifact olarak yükleme
+- Hilt Kotlin 2.5 metadata desteği gelince Kotlin 2.5.x'e geçiş
+- CI'da Robolectric android-all jar'larını (`~/.m2/repository/org/robolectric`) cache'leme
+- İleride sürükle-bırak sıralama gelirse `(parent_id, position)` unique index'i (migration ile)
+- Room 3 (`androidx.room3`, 3.0.x kararlı) geçişi: yeni artifact grubu ve SQLiteDriver tabanlı API; büyük değişiklik, seed callback'i `onCreate(SQLiteConnection)`'a taşınmalı — Adım 10 sonrası adayı
+- RESISTANCE_BAND ekipmanlı hazır egzersizler (seed'de yok)
+- Süre girişi için dk/sn ayrı alanlar ya da ":" yazılabilen klavye (sayı klavyesinde ":" yok; şu an saniye giriliyor)
+- Tamamlanmış seti olan egzersizi antrenmandan çıkarırken onay sorulması
+- Cihaz testi (`FitnessLogAppTest`) için HiltTestRunner + in-memory DB (`androidx.test:runner` gerekir); şu an gerçek uygulama grafiğiyle salt okuma yapan duman testi, kritik akış Robolectric'te
+- Antrenman çoklu yazımlarını (egzersiz + ilk set, bitirirken silme + finish, rutinden başlatma) repository'de `@Transaction`'lı metotlara taşıma — Adım 06/10 adayı
+- Sayaç başlayınca/atlanınca eski "Dinlenme bitti" bildirimini kaldırma; exact alarm izni sonradan verilince çalışan alarmı exact'e çevirme (`ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED`)
+- Rutin egzersizi için hedef süre (DURATION egzersizleri; şu an yalnızca set sayısı)
+- Rutin editöründe kaydedilmemiş değişikliklerin süreç ölümünde korunması (`SavedStateHandle`)
+- Rutin aralıklarını (set 1..10, tekrar 1..100, dinlenme 0..600) domain'e taşıma; `SaveWorkoutAsRoutineUseCase` şu an aralık dışı değer yazabiliyor (ör. 12 set) — editör gösteriyor ama artırmaya izin vermiyor
+- `RoutineIcons.kt`'deki elle tanımlı ikonları `res/drawable` vektörlerine taşıma (isteğe bağlı)
+- `workout.started_at` index'i (geçmiş tarih aralığı sorgusu için; şema değişikliği gerekir)
+- Geçmişte düzenlemede egzersiz ekleme ve antrenman tarih/saatini değiştirme
+- BODYWEIGHT_REPS (en çok tekrar) ve DURATION (en uzun süre) egzersizleri için rekorlar ve ilerleme grafiği
+- 1RM grafiğinde gerçek zaman ekseni (şu an index tabanlı, noktalar eşit aralıklı) ve veri değişince animasyon (`CartesianChartModelProducer`)
+- İlerleme özetinde "bugün"ün gece yarısı/hafta dönümünde yeniden hesaplanması (şu an yalnızca DB değişince)
+- Health Connect: uygulama ön plana dönünce (veya HC'den dışarıdan izin verilince) senkron tetiği; şu an yalnızca açılış, ayar açma ve kuyruk değişikliği
+- Health Connect: `HealthConnectGatewayImpl.availability()` testi (NOT_INSTALLED dalı yalnızca API 28–33'te; Robolectric'e ek SDK jar'ı gerekir)
+- Health Connect: Ayarlar'da "Health Connect'te verileri yönet" bağlantısı (`getHealthConnectManageDataIntent`)
+- Health Connect: egzersiz segmentleri (set başına zaman damgası tutulmadığı için şu an yok) ve kalori/hacim gibi ek kayıtlar
+- Antrenmanın yapıldığı zone'u saklama (HC offset'i ve seyahat durumları için)
+- AboutLibraries lisans metinlerini repoya koyup (`configPath`) build'i ağdan bağımsız yapma
+- Hatırlatıcı açıkken bildirim izni sistemden kaldırılırsa Ayarlar'da uyarı
+- `WorkoutDao.observeFinished*` sorgularına ikincil sıralama (`, id DESC`) — aynı başlangıçlı antrenmanlarda Geçmiş sırası kararlı olsun
+- CSV'de gece yarısını geçen antrenman için bitiş tarihi sütunu (şu an `end_time` yalnızca saat, `duration_min` doğru)
+- Hatırlatıcı worker'ının gerçek WorkManager ile testi (`WorkManagerTestInitHelper` + `TestDriver`; şu an fake + Hilt testi)
+- Android Auto Backup'a DataStore ayarlarının dahil edilmesi kararı
+- Ayarlar snackbar'ı: `SettingsMessage.GenericError` `data object` → aynı hata art arda gelirse ikincisi gösterilmez (egzersiz kütüphanesindeki id yaklaşımı)
+- Tablette alt bar yerine `NavigationSuiteScaffold`/NavigationRail; detay ekranına geçerken alt barın kısa animasyonla gizlenmesi
+- Egzersiz seçici yatay telefonda dar: arama + çipler listeyle birlikte kaysın
+- `SaveAsRoutineDialog` workout ve history'de neredeyse aynı → `ui/components`'te tek bileşen
+- Aktif antrenmanda yazma hatası olursa iyimser set durumunun DB'ye geri döndürülmesi (şu an yalnızca hata mesajı)
+- `PlaceholderContent`'in kendisinin kaydırılabilir olması (`ScrollableCenteredBox` sarmalayıcısı kalkar)
+- CI'a `actionlint` (iş akışı hataları erken yakalansın)
+- Testlerdeki `ExperimentalCoroutinesApi` opt-in uyarıları (`ReminderWorkerHiltTest` vb.)
+- `HealthConnectGatewayImpl` testi için `HealthConnectClient`'ın enjekte edilebilir olması
+- Üçüncü taraf GitHub Action'ları (setup-android, setup-gradle) commit SHA ile sabitleme — `android.yml` ve `release.yml` birlikte
+- Release iş akışı: tag'in main üzerinde olması şartı, aynı tag yeniden çalışınca `gh release upload --clobber`, `versionCode` artış kontrolü
+- MockK version catalog'da ve `testImplementation`'da var ama hiçbir testte kullanılmıyor → kaldır ya da kullan (CLAUDE.md'deki "JUnit5/JUnit4, MockK" ifadesi de gerçekte JUnit 4)

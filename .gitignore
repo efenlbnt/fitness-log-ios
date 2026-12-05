@@ -1,0 +1,19 @@
+.DS_Store
+.env
+.claude/settings.local.json
+
+# Xcode (proje XcodeGen ile üretilir)
+*.xcodeproj/
+xcuserdata/
+DerivedData/
+build/
+*.xcresult
+
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# İmzalama
+*.p12
+*.cer
+*.mobileprovision
