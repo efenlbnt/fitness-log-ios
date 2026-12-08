@@ -9,9 +9,16 @@ struct AppDatabaseTests {
 
         try AppDatabase.migrator.migrate(dbQueue)
 
-        let hasCompleted = try dbQueue.read { db in
-            try AppDatabase.migrator.hasCompletedMigrations(db)
+        let (hasCompleted, tables) = try dbQueue.read { db in
+            let tables = try ["exercise", "workout", "workout_exercise", "workout_set", "routine", "routine_exercise"]
+                .filter { try db.tableExists($0) }
+            return (try AppDatabase.migrator.hasCompletedMigrations(db), tables.count)
         }
         #expect(hasCompleted)
+        #expect(tables == 6)
+    }
+
+    @Test func migrationsAreNamedAndOrdered() {
+        #expect(AppDatabase.migrator.migrations == ["v1"])
     }
 }

@@ -1,0 +1,174 @@
+import Domain
+import Foundation
+import GRDB
+
+/// `WorkoutRepository`'nin GRDB implementasyonu. Sözleşme protokolün doc-comment'indedir.
+///
+/// Ekleme metotlarında olmayan ebeveyn veya egzersiz, yabancı anahtar ihlaliyle hata fırlatır ve transaction
+/// geri alınır.
+public struct GRDBWorkoutRepository: WorkoutRepository {
+    private let writer: any DatabaseWriter
+
+    public init(writer: any DatabaseWriter) {
+        self.writer = writer
+    }
+
+    public func observeActiveWorkout() -> any AsyncSequence<Workout?, any Error> & Sendable {
+        ValueObservation
+            .tracking { db in
+                let record =
+                    try WorkoutRecord
+                    .filter(Column("finished_at") == nil)
+                    .order(Column("started_at").desc, Column("id").desc)
+                    .fetchOne(db)
+                return try Self.fetchWorkouts(db, records: record.map { [$0] } ?? []).first
+            }
+            .removeDuplicates()
+            .values(in: writer)
+    }
+
+    public func observeFinishedWorkouts() -> any AsyncSequence<[Workout], any Error> & Sendable {
+        ValueObservation
+            .tracking { db in
+                let records =
+                    try WorkoutRecord
+                    .filter(Column("finished_at") != nil)
+                    .order(Column("started_at").desc, Column("id").desc)
+                    .fetchAll(db)
+                return try Self.fetchWorkouts(db, records: records)
+            }
+            .removeDuplicates()
+            .values(in: writer)
+    }
+
+    public func observeWorkout(id: Int64) -> any AsyncSequence<Workout?, any Error> & Sendable {
+        ValueObservation
+            .tracking { db in
+                let record = try WorkoutRecord.fetchOne(db, key: id)
+                return try Self.fetchWorkouts(db, records: record.map { [$0] } ?? []).first
+            }
+            .removeDuplicates()
+            .values(in: writer)
+    }
+
+    public func createWorkout(startedAt: Date, name: String?) async throws -> Int64 {
+        try await writer.write { db in
+            var record = WorkoutRecord(startedAt: startedAt, name: name)
+            try record.insert(db)
+            return record.id ?? 0
+        }
+    }
+
+    public func finishWorkout(id: Int64, finishedAt: Date) async throws {
+        try await writer.write { db in
+            _ =
+                try WorkoutRecord
+                .filter(key: id)
+                .updateAll(db, Column("finished_at").set(to: finishedAt.epochMillis))
+        }
+    }
+
+    public func deleteWorkout(id: Int64) async throws {
+        try await writer.write { db in
+            _ = try WorkoutRecord.deleteOne(db, key: id)
+        }
+    }
+
+    public func addExercise(
+        workoutId: Int64,
+        exerciseId: Int64,
+        targetReps: Int?,
+        restSec: Int?
+    ) async throws -> Int64 {
+        try await writer.write { db in
+            let maxPosition = try Int.fetchOne(
+                db,
+                sql: "SELECT MAX(position) FROM workout_exercise WHERE workout_id = ?",
+                arguments: [workoutId]
+            )
+            var record = WorkoutExerciseRecord(
+                id: nil,
+                workoutId: workoutId,
+                exerciseId: exerciseId,
+                position: (maxPosition ?? -1) + 1,
+                targetReps: targetReps,
+                restSec: restSec
+            )
+            try record.insert(db)
+            return record.id ?? 0
+        }
+    }
+
+    public func removeExercise(workoutExerciseId: Int64) async throws {
+        try await writer.write { db in
+            _ = try WorkoutExerciseRecord.deleteOne(db, key: workoutExerciseId)
+        }
+    }
+
+    public func addSet(workoutExerciseId: Int64, set: WorkoutSet) async throws -> Int64 {
+        try await writer.write { db in
+            let maxPosition = try Int.fetchOne(
+                db,
+                sql: "SELECT MAX(position) FROM workout_set WHERE workout_exercise_id = ?",
+                arguments: [workoutExerciseId]
+            )
+            var record = WorkoutSetRecord(
+                set,
+                workoutExerciseId: workoutExerciseId,
+                position: (maxPosition ?? -1) + 1
+            )
+            try record.insert(db)
+            return record.id ?? 0
+        }
+    }
+
+    public func updateSet(_ set: WorkoutSet) async throws {
+        try await writer.write { db in
+            _ =
+                try WorkoutSetRecord
+                .filter(key: set.id)
+                .updateAll(
+                    db,
+                    Column("weight_kg").set(to: set.weightKg),
+                    Column("reps").set(to: set.reps),
+                    Column("duration_sec").set(to: set.durationSec),
+                    Column("rpe").set(to: set.rpe),
+                    Column("completed").set(to: set.completed)
+                )
+        }
+    }
+
+    public func deleteSet(id: Int64) async throws {
+        try await writer.write { db in
+            _ = try WorkoutSetRecord.deleteOne(db, key: id)
+        }
+    }
+
+    /// Antrenman kayıtlarını egzersizleri ve setleriyle tek okuma içinde birleştirir (antrenman sayısından
+    /// bağımsız olarak dört sorgu). Kayıtların sırası korunur.
+    private static func fetchWorkouts(_ db: Database, records: [WorkoutRecord]) throws -> [Workout] {
+        let workoutExercises =
+            try WorkoutExerciseRecord
+            .filter(records.compactMap(\.id).contains(Column("workout_id")))
+            .order(Column("position"), Column("id"))
+            .fetchAll(db)
+        let exercises = try ExerciseRecord.fetchDomainById(db, ids: workoutExercises.map(\.exerciseId))
+        let sets =
+            try WorkoutSetRecord
+            .filter(workoutExercises.compactMap(\.id).contains(Column("workout_exercise_id")))
+            .order(Column("position"), Column("id"))
+            .fetchAll(db)
+        let setsByParent = Dictionary(grouping: sets, by: \.workoutExerciseId)
+        let exercisesByWorkout = Dictionary(grouping: workoutExercises, by: \.workoutId)
+
+        return try records.map { workout in
+            let children = try (exercisesByWorkout[workout.id ?? 0] ?? []).map { workoutExercise in
+                workoutExercise.toDomain(
+                    exercise: try ExerciseRecord.lookup(workoutExercise.exerciseId, in: exercises),
+                    sets: (setsByParent[workoutExercise.id ?? 0] ?? []).map { $0.toDomain() }
+                )
+            }
+            return workout.toDomain(exercises: children)
+        }
+    }
+}

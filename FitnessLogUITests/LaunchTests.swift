@@ -4,6 +4,7 @@ final class LaunchTests: XCTestCase {
     @MainActor
     func testAppLaunchesAndShowsRootView() {
         let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting"]
         app.launch()
 
         XCTAssertTrue(app.descendants(matching: .any)["rootView"].waitForExistence(timeout: 10))
@@ -12,6 +13,7 @@ final class LaunchTests: XCTestCase {
     @MainActor
     func testSwitchesThroughAllTabs() {
         let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting"]
         app.launch()
 
         for tab in ["workout", "exercises", "history", "progress", "settings"] {
