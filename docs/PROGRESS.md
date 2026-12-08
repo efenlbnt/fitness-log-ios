@@ -6,7 +6,7 @@ Durumlar: ⏳ Bekliyor · 🚧 Devam ediyor · ✅ Tamamlandı · ⏸️ Ertelen
 |---|---|---|---|---|
 | 01 | Proje iskeleti ve CI | ✅ Tamamlandı | 2026-12-08 | Yerelde ve GitHub CI'da (`xcode-27`, 11 dk) lint/test/build yeşil |
 | 02 | Domain modeli ve veritabanı | ✅ Tamamlandı | 2026-12-08 | Yerelde ve CI'da (9 dk 44 sn) lint + 47 test yeşil |
-| 03 | Egzersiz kütüphanesi | 🚧 Devam ediyor | 2026-12-09 | Yerelde lint + 84 test yeşil; CI push'ta doğrulanacak |
+| 03 | Egzersiz kütüphanesi | ✅ Tamamlandı | 2026-12-09 | Yerelde ve CI'da (11 dk 40 sn) lint + 84 test yeşil |
 | 04 | Aktif antrenman kaydı akışı | ⏳ Bekliyor | | |
 | 05 | Rutinler (antrenman şablonları) | ⏳ Bekliyor | | |
 | 06 | Antrenman geçmişi ve detay | ⏳ Bekliyor | | |
@@ -41,4 +41,5 @@ Yok (2026-12-06'da kullanıcı önerilen seçenekleri onayladı; aşağıda).
 2026-12-08 — Adım 02 yerelde tamamlandı: domain modelleri (`Exercise`, `Workout`, `WorkoutExercise`, `WorkoutSet`, `Routine`, `RoutineExercise`, enum'lar, `ExerciseRemoval`, görünen ad kuralı), 3 repository protokolü, GRDB `v1` migration'ı (6 tablo, CASCADE/RESTRICT, FK index'leri), GRDB repository'leri + `AppContainer` bağlantısı, `TestSupport` fake'leri, fake + GRDB ortak sözleşme testleri ve şema testleri. Temiz build: lint 0 ihlal, 45 paket testi (macOS, 2 kez) + simülatörde 47 test yeşil. Code review: kritik yok; önemli 2 (gözlemlerde tekrar yayın → `removeDuplicates`, UI testleri `-uiTesting` geçmiyordu) ve küçük 6 (fake sıralama eşitliği, fake ms yuvarlama, gereksiz NOCASE, ölü `TestSupport.swift`, gereksiz id ataması, kullanılmayan `arguments` parametresi) düzeltildi.
 2026-12-08 — Commit `06abed7` push edildi; CI yeşil (9 dk 44 sn).
 2026-12-09 — Adım 03 yerelde tamamlandı: 64 hazır egzersiz (`v2` seed migration'ı), `deleteOrArchive` (fake + GRDB sözleşme testli), egzersiz listesi (Türkçe I duyarsız arama, tek seçimli kas grubu filtresi, locale'e duyarlı gruplu liste, boş durumlar), özel egzersiz ekle/düzenle sheet'i (alan bazında doğrulama), swipe + onayla sil/arşivle, yeniden kullanılabilir toast (`UI/Components`), `RootView`'a repository geçişi, tr + en metinler, light/dark preview'lar. Testler: ViewModel testleri, seed testleri, 2 yeni XCUITest akışı. Temiz build: lint 0, simülatörde 84 test yeşil; `docs/media/03-*.png` (6 görüntü) ve README güncel. Code review: kritik yok; önemli 2 (ölü `tooLong` + çalışmayan giriş filtresi → kayıtta doğrulama; T2/T3/T4 test tekrarları + sayaca dayalı bekleme → birleştirildi, `eventually(timeout:)`) ve küçükler düzeltildi; ek olarak toast'un accessibility identifier'ını ezen gerçek bir hata ve UI testlerindeki main-actor uyarıları giderildi.
-Sıradaki: commit + push + CI → Adım 03 ✅ → Adım 04 (aktif antrenman kaydı).
+2026-12-09 — Commit `547a3be` push edildi; CI yeşil (11 dk 40 sn).
+Sıradaki: Adım 04 — Aktif antrenman kaydı akışı (`docs/plan/04-antrenman-kaydi.md`).
