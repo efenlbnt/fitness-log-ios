@@ -1,0 +1,76 @@
+name: iOS CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  XCODE_APP: /Applications/Xcode_27.2.app
+  SIMULATOR_NAME: iPhone 17
+  SIMULATOR_OS: "27.2"
+  XCODEGEN_VERSION: "2.49.0"
+  SWIFTLINT_VERSION: "0.65.1"
+
+jobs:
+  build-test-lint:
+    # Xcode 27.x yalnızca `xcode-27` imajında var (macos-26 imajında Xcode 26.x).
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          if [ ! -d "$XCODE_APP" ]; then
+            echo "::error::$XCODE_APP bulunamadı. Mevcut Xcode'lar:"
+            ls -d /Applications/Xcode*.app
+            exit 1
+          fi
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
+
+      - name: Install tools (pinned)
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o xcodegen.zip "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
+          curl -fsSL -o swiftlint.zip "https://github.com/realm/SwiftLint/releases/download/$SWIFTLINT_VERSION/portable_swiftlint.zip"
+          unzip -q xcodegen.zip
+          unzip -q swiftlint.zip -d swiftlint
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+          echo "$RUNNER_TEMP/swiftlint" >> "$GITHUB_PATH"
+
+      - name: Cache SwiftPM
+        uses: actions/cache@v4
+        with:
+          path: |
+            FitnessLogKit/.build
+            ~/Library/Caches/org.swift.swiftpm
+          key: spm-${{ runner.os }}-xcode27.2-${{ hashFiles('FitnessLogKit/Package.resolved') }}
+          restore-keys: spm-${{ runner.os }}-xcode27.2-
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Lint
+        run: |
+          swiftlint lint --strict
+          xcrun swift-format lint --strict --recursive App FitnessLogKit/Sources FitnessLogKit/Tests FitnessLogKit/Package.swift FitnessLogUITests
+
+      - name: Package tests
+        run: swift test --package-path FitnessLogKit
+
+      - name: Build and test on simulator
+        run: |
+          xcodebuild test \
+            -project FitnessLog.xcodeproj \
+            -scheme FitnessLog \
+            -destination "platform=iOS Simulator,name=$SIMULATOR_NAME,OS=$SIMULATOR_OS" \
+            -parallel-testing-enabled NO

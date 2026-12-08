@@ -16,7 +16,7 @@ Swift + SwiftUI ile yazılmış, offline-first bir iOS antrenman günlüğü. Ya
 ## Teknoloji yığını (Adım 01'de kesinleşir, bkz. PROGRESS > Açık kararlar)
 - Swift 6 (strict concurrency), SwiftUI, `NavigationStack` (tip güvenli `Hashable` rotalar), `TabView`
 - Mimari: Clean Architecture (Data / Domain / UI) + MVVM, tek yönlü veri akışı (`@Observable` ViewModel, `UiState` + `UiEvent`)
-- Modüller: XcodeGen ile üretilen proje + yerel Swift paketi `FitnessLogKit` (`Domain`, `Data`, `UI` hedefleri); uygulama hedefi yalnızca kompozisyon kökü
+- Modüller: XcodeGen ile üretilen proje + yerel Swift paketi `FitnessLogKit` (`Domain`, `DataLayer`, `UI` hedefleri; test hedefleri `DomainTests`, `DataLayerTests`, `UIModuleTests`); uygulama hedefi yalnızca kompozisyon kökü
 - DI: elle kompozisyon kökü (`AppContainer`) + SwiftUI `Environment` · Asenkron: async/await + `AsyncSequence`
 - Veri: GRDB (SQLite, sürümlü migration'lar) + `UserDefaults` (ayarlar)
 - Grafik: Swift Charts · Bildirim: `UserNotifications` (dinlenme sayacı, hatırlatıcı) · HealthKit
@@ -26,12 +26,12 @@ Swift + SwiftUI ile yazılmış, offline-first bir iOS antrenman günlüğü. Ya
 ## Komutlar
 ```bash
 xcodegen generate                                   # .xcodeproj üret (project.yml'den)
-swift test --package-path FitnessLogKit             # Domain/Data birim testleri (simülatörsüz, hızlı)
+swift test --package-path FitnessLogKit             # paket testleri (macOS'ta, simülatörsüz, hızlı)
 xcodebuild -scheme FitnessLog -destination 'platform=iOS Simulator,name=iPhone 17' build
-xcodebuild -scheme FitnessLog -destination 'platform=iOS Simulator,name=iPhone 17' test
-swiftlint --strict && swift format lint --strict --recursive .   # lint
+xcodebuild -scheme FitnessLog -destination 'platform=iOS Simulator,name=iPhone 17' test    # XCUITest + paket testleri
+swiftlint lint --strict && xcrun swift-format lint --strict --recursive App FitnessLogKit/Sources FitnessLogKit/Tests FitnessLogKit/Package.swift FitnessLogUITests   # lint
 ```
-(Adım 01 tamamlanana kadar bu komutlar çalışmayabilir; simülatör adı Adım 01'de kurulu runtime'a göre güncellenir.)
+(Xcode 27.2, iOS 27.2 simülatörü. GRDB 7.12.1 `exact` sabit.)
 
 ## Ekip (`.claude/agents/`)
 | Ajan | Sorumluluk | Android karşılığı |
@@ -86,10 +86,10 @@ Bu projede `.claude/skills/karpathy-guidelines/` skill'i geçerlidir; kod yazan,
 - Android'deki bir çözümü **birebir kopyalamak hedef değildir**: davranış (spec) korunur, uygulama iOS'un deyimine uyar. Android'de bir platform kısıtını aşmak için yazılmış karmaşıklık iOS'ta gerekmiyorsa taşınmaz (ör. TextField senkron köprüsü, exact alarm izni).
 
 ## Mimari kurallar
-- Modül yapısı: `FitnessLogKit/Sources/Domain` (model, repository protokolü, use case, saf hesaplar), `Sources/Data` (GRDB kayıtları, DAO/sorgu, migration, repository impl, ayarlar, HealthKit, bildirim planlayıcı), `Sources/UI/<Feature>/` (Screen, ViewModel, UiState), `App/` (kompozisyon kökü, `@main`).
+- Modül yapısı: `FitnessLogKit/Sources/Domain` (model, repository protokolü, use case, saf hesaplar), `Sources/DataLayer` (GRDB kayıtları, DAO/sorgu, migration, repository impl, ayarlar, HealthKit, bildirim planlayıcı), `Sources/UI/<Feature>/` (Screen, ViewModel, UiState), `App/` (kompozisyon kökü, `@main`).
 - **Domain katmanı yalnızca `Foundation`'a bağlıdır** (SwiftUI, UIKit, GRDB, HealthKit, UserNotifications import'u yok); `swift test` ile simülatörsüz test edilir.
 - ViewModel'ler `@MainActor @Observable` sınıflardır ve tek bir `UiState` değeri sunar; olaylar `onEvent(_:)` ile gelir. View'lar state'i dışarıdan alır (stateless içerik view'ı + preview'lı).
-- Zaman `Clock`/`now` sağlayıcısı enjekte edilir (`Date()` doğrudan çağrılmaz) — testler deterministik olsun.
+- Zaman `AppClock` (Domain; `now()`, `.system`, `.fixed`) ile enjekte edilir (`Date()` doğrudan çağrılmaz) — testler deterministik olsun.
 - Ağırlık her zaman **kg** olarak saklanır; kg/lb dönüşümü sadece UI'da yapılır.
 - Veritabanı şeması değişirse yeni migration + migration testi zorunlu; eski migration'lar asla düzenlenmez.
 - Hardcoded kullanıcı metni yok: String Catalog (`Localizable.xcstrings`, tr + en).

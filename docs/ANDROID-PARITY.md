@@ -29,7 +29,7 @@ Durum: **=** aynı · **→** iOS karşılığıyla · **✕** iOS'ta geçersiz 
 | R8 + resource shrink, imzalı APK, keystore + 4 secret | Release build; GitHub Release'te simülatör derlemesi + GIF (karar 12-06; TestFlight yok) | → |
 | JUnit 4, Turbine, Robolectric, Compose UI test, MockK (kullanılmadı) | Swift Testing, `AsyncSequence` test yardımcıları, in-memory GRDB, XCUITest; mock kütüphanesi yok (fake'ler) | → |
 | ktlint 1.8 + detekt 1.23.8 | swift-format + SwiftLint | → |
-| GitHub Actions (ubuntu, JDK 21, SDK 37.1) | GitHub Actions (macOS runner, sabit Xcode) | → |
+| GitHub Actions (ubuntu, JDK 21, SDK 37.1) | GitHub Actions (`xcode-27` runner, Xcode 27.2, XcodeGen/SwiftLint sabit sürüm) | → |
 | minSdk 26, targetSdk 37 | minimum iOS 26 (karar 12-06) | → |
 | Paket `com.efenlbnt.fitnesslog` | Bundle id `com.efenlbnt.fitnesslog` | = |
 | `INTERNET` izni yok | Ağ çağrısı yok, Privacy Manifest, "Data Not Collected" | → |

@@ -10,7 +10,7 @@ Egzersiz, antrenman, set ve rutin verisinin saklandığı, test edilmiş veri ka
 Gruplar sırayla yürür (A → B → C). Aynı gruptaki görevler paralel ajanlara verilebilir.
 
 ### Grup A (tek görev)
-- [ ] **T1** · `ios-architect` — Domain modelleri (`Sendable` struct'lar): `Exercise` (ad, `nameTr`, kas grubu, ekipman, tip, özel, arşivli), `Workout` (başlangıç/bitiş, ad, not), `WorkoutExercise`, `WorkoutSet` (ağırlık kg, tekrar, süre sn, RPE ops., tamamlandı), `Routine` + `RoutineExercise`, enum'lar (spec §2'deki değerler aynen), `ExerciseRemoval`, görünen ad kuralı. Repository protokolleri (`AsyncSequence` döndüren gözlem metotları + async yazma metotları). `Clock` soyutlaması.
+- [ ] **T1** · `ios-architect` — Domain modelleri (`Sendable` struct'lar): `Exercise` (ad, `nameTr`, kas grubu, ekipman, tip, özel, arşivli), `Workout` (başlangıç/bitiş, ad, not), `WorkoutExercise`, `WorkoutSet` (ağırlık kg, tekrar, süre sn, RPE ops., tamamlandı), `Routine` + `RoutineExercise`, enum'lar (spec §2'deki değerler aynen), `ExerciseRemoval`, görünen ad kuralı. Repository protokolleri (`AsyncSequence` döndüren gözlem metotları + async yazma metotları). (`AppClock` Adım 01'de var.)
 
 ### Grup B (paralel çalışabilir)
 - [ ] **T2** · `data-layer` — GRDB şeması (ilk migration: 6 tablo; FK'ler CASCADE/RESTRICT, `position` kolonu, NOCASE sıralama), kayıt tipleri + domain eşlemeleri, gözlem sorguları (`ValueObservation`), repository implementasyonları, `AppContainer`'a bağlama. Veritabanı dosyası Application Support'ta; test/UI test için in-memory fabrika.

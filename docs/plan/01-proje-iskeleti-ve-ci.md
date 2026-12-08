@@ -10,7 +10,7 @@ Derlenen, boş ama mimarisi kurulmuş bir SwiftUI uygulaması ve her push'ta ça
 Gruplar sırayla yürür (A → B → C). Aynı gruptaki görevler paralel ajanlara verilebilir.
 
 ### Grup A (tek görev)
-- [ ] **T1** · `ios-architect` — XcodeGen `project.yml` (bundle id: `com.efenlbnt.fitnesslog`, minimum iOS: Açık kararlar'daki değer, iPhone + iPad), uygulama hedefi `FitnessLog`, UI test hedefi `FitnessLogUITests`. Yerel paket `FitnessLogKit` (`Domain`, `Data`, `UI` hedefleri + test hedefleri), GRDB bağımlılığı (sürüm sabit). `AppContainer` iskeleti, Swift 6 strict concurrency açık. `.xcodeproj` gitignore'da (her zaman `xcodegen generate` ile üretilir).
+- [ ] **T1** · `ios-architect` — XcodeGen `project.yml` (bundle id: `com.efenlbnt.fitnesslog`, minimum iOS: Açık kararlar'daki değer, iPhone + iPad), uygulama hedefi `FitnessLog`, UI test hedefi `FitnessLogUITests`. Yerel paket `FitnessLogKit` (`Domain`, `DataLayer`, `UI` hedefleri + test hedefleri), GRDB bağımlılığı (sürüm sabit). `AppContainer` iskeleti, Swift 6 strict concurrency açık. `.xcodeproj` gitignore'da (her zaman `xcodegen generate` ile üretilir).
 
 ### Grup B (paralel çalışabilir)
 - [ ] **T2** · `ios-architect` — SwiftLint (`.swiftlint.yml`) + swift-format (`.swift-format`) kurulumu; `.github/workflows/ios.yml` (macOS runner, Xcode sürümü sabit: xcodegen → lint → `swift test` → simülatörde build + test). Simülatör adı/OS'u değişken olarak.
