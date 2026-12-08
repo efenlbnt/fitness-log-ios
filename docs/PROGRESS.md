@@ -4,7 +4,7 @@ Durumlar: ⏳ Bekliyor · 🚧 Devam ediyor · ✅ Tamamlandı · ⏸️ Ertelen
 
 | # | Adım | Durum | Tarih | Not |
 |---|---|---|---|---|
-| 01 | Proje iskeleti ve CI | 🚧 Devam ediyor | 2026-12-06 | Yerelde lint/test/build + 2 UI testi yeşil; GitHub'da CI ilk push'ta doğrulanacak |
+| 01 | Proje iskeleti ve CI | ✅ Tamamlandı | 2026-12-08 | Yerelde ve GitHub CI'da (`xcode-27`, 11 dk) lint/test/build yeşil |
 | 02 | Domain modeli ve veritabanı | ⏳ Bekliyor | | |
 | 03 | Egzersiz kütüphanesi | ⏳ Bekliyor | | |
 | 04 | Aktif antrenman kaydı akışı | ⏳ Bekliyor | | |
@@ -32,4 +32,5 @@ Yok (2026-12-06'da kullanıcı önerilen seçenekleri onayladı; aşağıda).
 ## Son oturum
 2026-12-05 — iOS yol haritası çıkarıldı: CLAUDE.md, 6 ajan, 10 adım planı, PRODUCT-SPEC, ANDROID-PARITY, BACKLOG ve Android md arşivi. Kod yok, commit yok.
 2026-12-06 — Adım 01 yerelde tamamlandı: XcodeGen projesi + `FitnessLogKit` (Domain / DataLayer / UI, GRDB 7.12.1), `AppClock`, turuncu/kömür tema, 5 sekmeli iskelet (tr + en), light/dark preview'lar, SwiftLint + swift-format, `xcode-27` runner'lı CI, README taslağı + MIT LICENSE, `01-skeleton-*` ekran görüntüleri. Temiz build ile 6 paket testi (macOS + simülatör) ve 2 XCUITest (5 sekme geçişi) yeşil. Code review: kritik yok; CI kararının PROGRESS'e yazılması ve CI araç sürümlerinin sabitlenmesi (önemli) + ölü imza ayarı, önbellek anahtarı, gereksiz `build` (küçük) düzeltildi. Açık küçükler: `AppContainer` henüz kullanılmıyor (Adım 02'de `Environment` ile bağlanacak), kullanılmayan `app.name` anahtarı.
-Sıradaki: commit + GitHub reposu (`efenlbnt/fitness-log-ios`, public) + ilk CI koşusu → Adım 01 ✅ → Adım 02.
+2026-12-08 — Commit `166d820`, public repo `efenlbnt/fitness-log-ios` açıldı; ilk CI koşusu yeşil (11 dk 25 sn). Uyarı: `actions/checkout@v4` ve `actions/cache@v4` Node 20 hedefliyor (runner Node 24'e zorluyor, şimdilik zararsız) — ileride v5'e yükseltilecek.
+Sıradaki: Adım 02 — Domain modeli ve veritabanı (`docs/plan/02-domain-ve-veritabani.md`).
