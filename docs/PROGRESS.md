@@ -5,7 +5,7 @@ Durumlar: ⏳ Bekliyor · 🚧 Devam ediyor · ✅ Tamamlandı · ⏸️ Ertelen
 | # | Adım | Durum | Tarih | Not |
 |---|---|---|---|---|
 | 01 | Proje iskeleti ve CI | ✅ Tamamlandı | 2026-12-08 | Yerelde ve GitHub CI'da (`xcode-27`, 11 dk) lint/test/build yeşil |
-| 02 | Domain modeli ve veritabanı | 🚧 Devam ediyor | 2026-12-08 | Yerelde lint + 47 test yeşil; CI push'ta doğrulanacak |
+| 02 | Domain modeli ve veritabanı | ✅ Tamamlandı | 2026-12-08 | Yerelde ve CI'da (9 dk 44 sn) lint + 47 test yeşil |
 | 03 | Egzersiz kütüphanesi | ⏳ Bekliyor | | |
 | 04 | Aktif antrenman kaydı akışı | ⏳ Bekliyor | | |
 | 05 | Rutinler (antrenman şablonları) | ⏳ Bekliyor | | |
@@ -37,4 +37,5 @@ Yok (2026-12-06'da kullanıcı önerilen seçenekleri onayladı; aşağıda).
 2026-12-06 — Adım 01 yerelde tamamlandı: XcodeGen projesi + `FitnessLogKit` (Domain / DataLayer / UI, GRDB 7.12.1), `AppClock`, turuncu/kömür tema, 5 sekmeli iskelet (tr + en), light/dark preview'lar, SwiftLint + swift-format, `xcode-27` runner'lı CI, README taslağı + MIT LICENSE, `01-skeleton-*` ekran görüntüleri. Temiz build ile 6 paket testi (macOS + simülatör) ve 2 XCUITest (5 sekme geçişi) yeşil. Code review: kritik yok; CI kararının PROGRESS'e yazılması ve CI araç sürümlerinin sabitlenmesi (önemli) + ölü imza ayarı, önbellek anahtarı, gereksiz `build` (küçük) düzeltildi. Açık küçükler: `AppContainer` henüz kullanılmıyor (Adım 02'de `Environment` ile bağlanacak), kullanılmayan `app.name` anahtarı.
 2026-12-08 — Commit `166d820`, public repo `efenlbnt/fitness-log-ios` açıldı; ilk CI koşusu yeşil (11 dk 25 sn). Uyarı: `actions/checkout@v4` ve `actions/cache@v4` Node 20 hedefliyor (runner Node 24'e zorluyor, şimdilik zararsız) — ileride v5'e yükseltilecek.
 2026-12-08 — Adım 02 yerelde tamamlandı: domain modelleri (`Exercise`, `Workout`, `WorkoutExercise`, `WorkoutSet`, `Routine`, `RoutineExercise`, enum'lar, `ExerciseRemoval`, görünen ad kuralı), 3 repository protokolü, GRDB `v1` migration'ı (6 tablo, CASCADE/RESTRICT, FK index'leri), GRDB repository'leri + `AppContainer` bağlantısı, `TestSupport` fake'leri, fake + GRDB ortak sözleşme testleri ve şema testleri. Temiz build: lint 0 ihlal, 45 paket testi (macOS, 2 kez) + simülatörde 47 test yeşil. Code review: kritik yok; önemli 2 (gözlemlerde tekrar yayın → `removeDuplicates`, UI testleri `-uiTesting` geçmiyordu) ve küçük 6 (fake sıralama eşitliği, fake ms yuvarlama, gereksiz NOCASE, ölü `TestSupport.swift`, gereksiz id ataması, kullanılmayan `arguments` parametresi) düzeltildi.
-Sıradaki: commit + push + CI → Adım 02 ✅ → Adım 03 (egzersiz kütüphanesi).
+2026-12-08 — Commit `06abed7` push edildi; CI yeşil (9 dk 44 sn).
+Sıradaki: Adım 03 — Egzersiz kütüphanesi (`docs/plan/03-egzersiz-kutuphanesi.md`).
