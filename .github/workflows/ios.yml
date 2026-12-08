@@ -56,6 +56,19 @@ jobs:
           key: spm-${{ runner.os }}-xcode27.2-${{ hashFiles('FitnessLogKit/Package.resolved') }}
           restore-keys: spm-${{ runner.os }}-xcode27.2-
 
+      # Simülatör önceden açılır (testler sırasında açılışta bağlantı zaman aşımı yaşanıyordu); açılış lint ve paket
+      # testleriyle paralel ilerler, test adımı hazır olmasını bekler.
+      - name: Boot simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, os, sys
+          runtime = 'com.apple.CoreSimulator.SimRuntime.iOS-' + os.environ['SIMULATOR_OS'].replace('.', '-')
+          devices = json.load(sys.stdin)['devices'].get(runtime, [])
+          print(next(d['udid'] for d in devices if d['name'] == os.environ['SIMULATOR_NAME']))
+          ")
+          echo "SIMULATOR_UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+
       - name: Generate Xcode project
         run: xcodegen generate
 
@@ -67,10 +80,16 @@ jobs:
       - name: Package tests
         run: swift test --package-path FitnessLogKit
 
+      # Test başına süre sınırı: takılan bir UI testi tüm işi beklemek yerine birkaç dakikada düşürür.
       - name: Build and test on simulator
+        timeout-minutes: 30
         run: |
+          xcrun simctl bootstatus "$SIMULATOR_UDID"
           xcodebuild test \
             -project FitnessLog.xcodeproj \
             -scheme FitnessLog \
-            -destination "platform=iOS Simulator,name=$SIMULATOR_NAME,OS=$SIMULATOR_OS" \
-            -parallel-testing-enabled NO
+            -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" \
+            -parallel-testing-enabled NO \
+            -test-timeouts-enabled YES \
+            -default-test-execution-time-allowance 180 \
+            -maximum-test-execution-time-allowance 300
