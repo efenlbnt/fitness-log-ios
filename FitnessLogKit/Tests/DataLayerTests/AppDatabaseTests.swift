@@ -19,6 +19,6 @@ struct AppDatabaseTests {
     }
 
     @Test func migrationsAreNamedAndOrdered() {
-        #expect(AppDatabase.migrator.migrations == ["v1"])
+        #expect(AppDatabase.migrator.migrations == ["v1", "v2"])
     }
 }

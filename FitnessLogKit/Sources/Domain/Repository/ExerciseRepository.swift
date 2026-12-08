@@ -17,4 +17,10 @@ public protocol ExerciseRepository: Sendable {
 
     /// `exercise.id` ile aynı id'li egzersizin tüm alanlarını günceller; yoksa no-op.
     func updateExercise(_ exercise: Exercise) async throws
+
+    /// Tek transaction'da `id`'li egzersizi kütüphaneden kaldırır: herhangi bir `workout_exercise` veya
+    /// `routine_exercise` satırında kullanılıyorsa arşivler (`isArchived = true`; geçmiş ve grafikler korunur)
+    /// ve `.archived` döner; değilse kalıcı olarak siler ve `.deleted` döner. Bulunamayan id no-op'tur ve
+    /// `.deleted` döner. Egzersizin özel olup olmadığına bakmaz (yalnız özel egzersizde çağırmak UI'ın işidir).
+    func deleteOrArchive(id: Int64) async throws -> ExerciseRemoval
 }

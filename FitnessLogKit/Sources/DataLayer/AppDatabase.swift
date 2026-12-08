@@ -8,6 +8,9 @@ public enum AppDatabase {
     public static var migrator: DatabaseMigrator {
         var migrator = DatabaseMigrator()
         migrator.registerMigration("v1", migrate: createV1Tables)
+        // Hazır egzersizler (spec §4): migration'lar oluşturma anında bir kez ve tek transaction'da koşar,
+        // bu yüzden ikinci açılışta tekrar eklenmez.
+        migrator.registerMigration("v2", migrate: ExerciseSeed.insert)
         return migrator
     }
 
@@ -20,13 +23,17 @@ public enum AppDatabase {
             appropriateFor: nil,
             create: true
         )
-        let url = directory.appendingPathComponent("fitness-log.sqlite")
+        return try make(at: directory.appendingPathComponent("fitness-log.sqlite"))
+    }
+
+    /// `url`'deki veritabanı dosyasını açar (yoksa oluşturur) ve migration'ları koşar.
+    static func make(at url: URL) throws -> any DatabaseWriter {
         let pool = try DatabasePool(path: url.path)
         try migrator.migrate(pool)
         return pool
     }
 
-    /// Testler ve UI testleri için boş, migration'ları koşulmuş bellek içi veritabanı.
+    /// Testler ve UI testleri için migration'ları koşulmuş (hazır egzersizler yüklü) bellek içi veritabanı.
     public static func makeInMemory() throws -> any DatabaseWriter {
         let queue = try DatabaseQueue()
         try migrator.migrate(queue)

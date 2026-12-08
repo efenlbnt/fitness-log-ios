@@ -10,7 +10,7 @@ final class AppContainer {
     let workoutRepository: any WorkoutRepository
     let routineRepository: any RoutineRepository
 
-    /// `-uiTesting` başlatma argümanıyla her açılışta boş, bellek içi veritabanı kullanılır.
+    /// `-uiTesting` başlatma argümanıyla her açılışta hazır egzersizlerle yüklü bellek içi veritabanı kullanılır.
     init(clock: AppClock = .system) {
         self.clock = clock
         do {

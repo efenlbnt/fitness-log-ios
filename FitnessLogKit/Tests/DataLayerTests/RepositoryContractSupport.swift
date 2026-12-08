@@ -1,6 +1,7 @@
 import DataLayer
 import Domain
 import Foundation
+import GRDB
 import TestSupport
 import Testing
 
@@ -27,13 +28,20 @@ func makeRepositories(_ kind: RepositoryKind) throws -> Repositories {
             routines: FakeRoutineRepository(store: store)
         )
     case .grdb:
-        let writer = try AppDatabase.makeInMemory()
+        let writer = try makeEmptyGRDBDatabase()
         return Repositories(
             exercises: GRDBExerciseRepository(writer: writer),
             workouts: GRDBWorkoutRepository(writer: writer),
             routines: GRDBRoutineRepository(writer: writer)
         )
     }
+}
+
+/// Hazır egzersizleri (seed) silinmiş bellek içi GRDB veritabanı; sözleşme testleri boş veritabanıyla başlar.
+func makeEmptyGRDBDatabase() throws -> any DatabaseWriter {
+    let writer = try AppDatabase.makeInMemory()
+    try writer.write { db in try db.execute(sql: "DELETE FROM exercise") }
+    return writer
 }
 
 /// Sabit test zamanları (tam saniye; GRDB'nin milisaniye saklamasında kayıpsız).

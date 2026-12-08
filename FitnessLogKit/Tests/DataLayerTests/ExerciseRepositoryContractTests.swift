@@ -85,4 +85,64 @@ struct ExerciseRepositoryContractTests {
 
         #expect(try await currentValue(repositories.exercises.observeExercises()) == [existing])
     }
+
+    // MARK: - deleteOrArchive
+
+    @Test(arguments: RepositoryKind.allCases)
+    func unusedExerciseIsDeleted(kind: RepositoryKind) async throws {
+        let repositories = try makeRepositories(kind)
+        let bench = try await insertExercise("bench", into: repositories.exercises)
+        let squat = try await insertExercise("squat", into: repositories.exercises)
+
+        #expect(try await repositories.exercises.deleteOrArchive(id: bench.id) == .deleted)
+
+        #expect(try await currentValue(repositories.exercises.observeExercises()) == [squat])
+        // Silindiği için artık antrenmana eklenemez.
+        let workoutId = try await repositories.workouts.createWorkout(startedAt: TestDates.early, name: nil)
+        await #expect(throws: (any Error).self) {
+            _ = try await repositories.workouts.addExercise(
+                workoutId: workoutId, exerciseId: bench.id, targetReps: nil, restSec: nil)
+        }
+    }
+
+    @Test(arguments: RepositoryKind.allCases)
+    func exerciseUsedInWorkoutIsArchivedAndStaysInWorkout(kind: RepositoryKind) async throws {
+        let repositories = try makeRepositories(kind)
+        let bench = try await insertExercise("bench", into: repositories.exercises)
+        let workoutId = try await repositories.workouts.createWorkout(startedAt: TestDates.early, name: nil)
+        _ = try await repositories.workouts.addExercise(
+            workoutId: workoutId, exerciseId: bench.id, targetReps: nil, restSec: nil)
+
+        #expect(try await repositories.exercises.deleteOrArchive(id: bench.id) == .archived)
+
+        #expect(try await currentValue(repositories.exercises.observeExercises()) == [])
+        let workout = try await currentValue(repositories.workouts.observeWorkout(id: workoutId))
+        var archived = bench
+        archived.isArchived = true
+        #expect(workout?.exercises.map(\.exercise) == [archived])
+    }
+
+    @Test(arguments: RepositoryKind.allCases)
+    func exerciseUsedInRoutineIsArchivedAndStaysInRoutine(kind: RepositoryKind) async throws {
+        let repositories = try makeRepositories(kind)
+        let bench = try await insertExercise("bench", into: repositories.exercises)
+        let routineId = try await repositories.routines.saveRoutine(
+            Routine(name: "Push", exercises: [RoutineExercise(exercise: bench, position: 0, targetSets: 3)]))
+
+        #expect(try await repositories.exercises.deleteOrArchive(id: bench.id) == .archived)
+
+        #expect(try await currentValue(repositories.exercises.observeExercises()) == [])
+        let routine = try await currentValue(repositories.routines.observeRoutine(id: routineId))
+        #expect(routine?.exercises.map(\.exercise.isArchived) == [true])
+    }
+
+    @Test(arguments: RepositoryKind.allCases)
+    func deleteOrArchiveOfMissingIdIsNoOpAndReturnsDeleted(kind: RepositoryKind) async throws {
+        let repositories = try makeRepositories(kind)
+        let existing = try await insertExercise("bench", into: repositories.exercises)
+
+        #expect(try await repositories.exercises.deleteOrArchive(id: existing.id + 100) == .deleted)
+
+        #expect(try await currentValue(repositories.exercises.observeExercises()) == [existing])
+    }
 }

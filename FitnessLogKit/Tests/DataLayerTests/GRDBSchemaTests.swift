@@ -14,7 +14,7 @@ struct GRDBSchemaTests {
     private let routines: GRDBRoutineRepository
 
     init() throws {
-        writer = try AppDatabase.makeInMemory()
+        writer = try makeEmptyGRDBDatabase()
         exercises = GRDBExerciseRepository(writer: writer)
         workouts = GRDBWorkoutRepository(writer: writer)
         routines = GRDBRoutineRepository(writer: writer)

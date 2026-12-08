@@ -1,10 +1,14 @@
+import Domain
 import SwiftUI
 
 /// Uygulamanın kök görünümü: her sekmenin kendi `NavigationStack`'i olan `TabView`.
 public struct RootView: View {
     @State private var selection: AppTab = .workout
+    private let exerciseRepository: any ExerciseRepository
 
-    public init() {}
+    public init(exerciseRepository: any ExerciseRepository) {
+        self.exerciseRepository = exerciseRepository
+    }
 
     public var body: some View {
         TabView(selection: $selection) {
@@ -31,7 +35,7 @@ public struct RootView: View {
     private func screen(for tab: AppTab) -> some View {
         switch tab {
         case .workout: WorkoutScreen()
-        case .exercises: ExercisesScreen()
+        case .exercises: ExercisesScreen(repository: exerciseRepository)
         case .history: HistoryScreen()
         case .progress: ProgressScreen()
         case .settings: SettingsScreen()
@@ -39,11 +43,13 @@ public struct RootView: View {
     }
 }
 
-#Preview("Light") {
-    RootView()
-}
+#if DEBUG
+    #Preview("Light") {
+        RootView(exerciseRepository: PreviewExerciseRepository())
+    }
 
-#Preview("Dark") {
-    RootView()
-        .preferredColorScheme(.dark)
-}
+    #Preview("Dark") {
+        RootView(exerciseRepository: PreviewExerciseRepository())
+            .preferredColorScheme(.dark)
+    }
+#endif

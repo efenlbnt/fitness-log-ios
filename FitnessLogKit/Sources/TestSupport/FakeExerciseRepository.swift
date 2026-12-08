@@ -31,4 +31,18 @@ public final class FakeExerciseRepository: ExerciseRepository {
             tables.exercises.update(exercise.id) { $0 = exercise }
         }
     }
+
+    public func deleteOrArchive(id: Int64) async throws -> ExerciseRemoval {
+        try store.write { tables in
+            let isUsed =
+                tables.workoutExercises.rows.contains { $0.exerciseId == id }
+                || tables.routineExercises.rows.contains { $0.exerciseId == id }
+            if isUsed {
+                tables.exercises.update(id) { $0.isArchived = true }
+                return .archived
+            }
+            tables.exercises.removeAll { $0.id == id }
+            return .deleted
+        }
+    }
 }

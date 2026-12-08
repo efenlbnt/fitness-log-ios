@@ -25,7 +25,8 @@ let package = Package(
             dependencies: [
                 "Domain",
                 .product(name: "GRDB", package: "GRDB.swift"),
-            ]
+            ],
+            resources: [.process("Resources")]
         ),
         .target(
             name: "UI",
@@ -36,6 +37,6 @@ let package = Package(
         .target(name: "TestSupport", dependencies: ["Domain"]),
         .testTarget(name: "DomainTests", dependencies: ["Domain"]),
         .testTarget(name: "DataLayerTests", dependencies: ["DataLayer", "TestSupport"]),
-        .testTarget(name: "UIModuleTests", dependencies: ["UI"]),
+        .testTarget(name: "UIModuleTests", dependencies: ["UI", "TestSupport"]),
     ]
 )

@@ -41,6 +41,20 @@ public struct GRDBExerciseRepository: ExerciseRepository {
             }
         }
     }
+
+    public func deleteOrArchive(id: Int64) async throws -> ExerciseRemoval {
+        try await writer.write { db in
+            let isUsed =
+                try !WorkoutExerciseRecord.filter(Column("exercise_id") == id).isEmpty(db)
+                || !RoutineExerciseRecord.filter(Column("exercise_id") == id).isEmpty(db)
+            if isUsed {
+                try ExerciseRecord.filter(key: id).updateAll(db, Column("is_archived").set(to: true))
+                return .archived
+            }
+            try ExerciseRecord.deleteOne(db, key: id)
+            return .deleted
+        }
+    }
 }
 
 extension ExerciseRecord {
