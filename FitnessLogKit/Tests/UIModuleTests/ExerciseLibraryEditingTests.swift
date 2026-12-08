@@ -80,13 +80,14 @@ struct ExerciseLibraryEditingTests {
         try await useInWorkout(myPressId, store: fixture.store)
         confirmDeletion(of: myPressId, in: fixture)
         try await eventually { fixture.state.message?.kind == .exerciseArchived }
+        // Mesaj yazmadan sonra gelir; ad çakışması kontrolünün baktığı liste gözlemden ayrıca güncellenir.
+        try await eventually { !fixture.ids.contains(myPressId) }
 
         fixture.openAddEditor(name: "My Press")
         fixture.viewModel.onEvent(.editor(.saveTapped))
 
         #expect(fixture.state.editor == nil)
         try await eventually { fixture.names.contains("My Press") }
-        #expect(!fixture.ids.contains(myPressId))
     }
 
     @Test func changingEquipmentClearsOnlyTheEquipmentError() async throws {
