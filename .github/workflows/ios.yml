@@ -83,7 +83,8 @@ jobs:
           echo "SIMULATOR_UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl bootstatus "$UDID" -b
 
-      # Test başına süre sınırı: takılan bir UI testi tüm işi beklemek yerine birkaç dakikada düşürür.
+      # Test başına süre sınırı: takılan bir UI testi tüm işi beklemek yerine birkaç dakikada düşürür. Yeni açılan
+      # simülatörde uygulamanın ilk açılışı runner'da 3 dakikayı aşabildiği için varsayılan 300, en fazla 600 sn.
       - name: Build and test on simulator
         timeout-minutes: 30
         run: |
@@ -93,5 +94,5 @@ jobs:
             -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" \
             -parallel-testing-enabled NO \
             -test-timeouts-enabled YES \
-            -default-test-execution-time-allowance 180 \
-            -maximum-test-execution-time-allowance 300
+            -default-test-execution-time-allowance 300 \
+            -maximum-test-execution-time-allowance 600
