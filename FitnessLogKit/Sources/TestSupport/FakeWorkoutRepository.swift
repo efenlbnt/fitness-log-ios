@@ -46,6 +46,47 @@ public final class FakeWorkoutRepository: WorkoutRepository {
         }
     }
 
+    public func observePreviousSets(exerciseIds: Set<Int64>)
+        -> any AsyncSequence<[Int64: [WorkoutSet]], any Error> & Sendable
+    {
+        store.observe { tables in
+            let finished = tables.workouts.rows
+                .filter { $0.finishedAt != nil }
+                .sorted { ($0.startedAt, $0.id) > ($1.startedAt, $1.id) }
+            var result: [Int64: [WorkoutSet]] = [:]
+            for exerciseId in exerciseIds {
+                for workout in finished {
+                    let sets = tables.workoutExercises.rows
+                        .filter { $0.workoutId == workout.id && $0.exerciseId == exerciseId }
+                        .sorted { ($0.position, $0.id) < ($1.position, $1.id) }
+                        .flatMap { tables.sets(of: $0.id).filter(\.completed) }
+                    if !sets.isEmpty {
+                        result[exerciseId] = sets
+                        break
+                    }
+                }
+            }
+            return result
+        }
+    }
+
+    public func finishWorkoutKeepingCompletedSets(id: Int64, finishedAt: Date) async throws -> FinishWorkoutResult {
+        try store.write { tables in
+            guard tables.workouts.row(id) != nil else { return .notFound }
+            let exerciseIds = Set(tables.workoutExercises.rows.filter { $0.workoutId == id }.map(\.id))
+            let keptExerciseIds = Set(
+                tables.sets.rows
+                    .filter { exerciseIds.contains($0.workoutExerciseId) && $0.workoutSet.completed }
+                    .map(\.workoutExerciseId)
+            )
+            guard !keptExerciseIds.isEmpty else { return .noCompletedSets }
+            tables.sets.removeAll { exerciseIds.contains($0.workoutExerciseId) && !$0.workoutSet.completed }
+            tables.workoutExercises.removeAll { exerciseIds.contains($0.id) && !keptExerciseIds.contains($0.id) }
+            tables.workouts.update(id) { $0.finishedAt = finishedAt.roundedToMillisecond }
+            return .finished
+        }
+    }
+
     public func deleteWorkout(id: Int64) async throws {
         try store.write { tables in
             let exerciseIds = Set(tables.workoutExercises.rows.filter { $0.workoutId == id }.map(\.id))
@@ -62,17 +103,26 @@ public final class FakeWorkoutRepository: WorkoutRepository {
             guard tables.workouts.row(workoutId) != nil, tables.exercises.row(exerciseId) != nil else {
                 throw NotFoundError()
             }
-            let siblings = tables.workoutExercises.rows.filter { $0.workoutId == workoutId }
-            let position = (siblings.map(\.position).max() ?? -1) + 1
-            return tables.workoutExercises.insert {
-                WorkoutExerciseRow(
-                    id: $0,
-                    workoutId: workoutId,
-                    exerciseId: exerciseId,
-                    position: position,
-                    targetReps: targetReps,
-                    restSec: restSec
+            return tables.appendExercise(
+                workoutId: workoutId, exerciseId: exerciseId, targetReps: targetReps, restSec: restSec
+            )
+        }
+    }
+
+    public func addExercises(workoutId: Int64, exerciseIds: [Int64]) async throws {
+        try store.write { tables in
+            guard
+                exerciseIds.isEmpty
+                    || (tables.workouts.row(workoutId) != nil
+                        && exerciseIds.allSatisfy({ tables.exercises.row($0) != nil }))
+            else { throw NotFoundError() }
+            for exerciseId in exerciseIds {
+                let workoutExerciseId = tables.appendExercise(
+                    workoutId: workoutId, exerciseId: exerciseId, targetReps: nil, restSec: nil
                 )
+                _ = tables.sets.insert { id in
+                    SetRow(workoutExerciseId: workoutExerciseId, workoutSet: WorkoutSet(id: id, position: 0))
+                }
             }
         }
     }
@@ -118,23 +168,45 @@ public final class FakeWorkoutRepository: WorkoutRepository {
 }
 
 extension Tables {
+    /// Antrenman egzersizini antrenmanın sonuna (`max + 1`) ekler ve id'sini döndürür.
+    fileprivate mutating func appendExercise(workoutId: Int64, exerciseId: Int64, targetReps: Int?, restSec: Int?)
+        -> Int64
+    {
+        let siblings = workoutExercises.rows.filter { $0.workoutId == workoutId }
+        let position = (siblings.map(\.position).max() ?? -1) + 1
+        return workoutExercises.insert {
+            WorkoutExerciseRow(
+                id: $0,
+                workoutId: workoutId,
+                exerciseId: exerciseId,
+                position: position,
+                targetReps: targetReps,
+                restSec: restSec
+            )
+        }
+    }
+
+    /// Antrenman egzersizinin setleri, `position` artan, eşitlikte `id` artan.
+    fileprivate func sets(of workoutExerciseId: Int64) -> [WorkoutSet] {
+        sets.rows
+            .filter { $0.workoutExerciseId == workoutExerciseId }
+            .map(\.workoutSet)
+            .sorted { ($0.position, $0.id) < ($1.position, $1.id) }
+    }
+
     fileprivate func workout(_ row: WorkoutRow) -> Workout {
         let exercises = workoutExercises.rows
             .filter { $0.workoutId == row.id }
             .sorted { ($0.position, $0.id) < ($1.position, $1.id) }
             .compactMap { row -> WorkoutExercise? in
                 guard let exercise = self.exercises.row(row.exerciseId) else { return nil }
-                let sets = sets.rows
-                    .filter { $0.workoutExerciseId == row.id }
-                    .map(\.workoutSet)
-                    .sorted { ($0.position, $0.id) < ($1.position, $1.id) }
                 return WorkoutExercise(
                     id: row.id,
                     exercise: exercise,
                     position: row.position,
                     targetReps: row.targetReps,
                     restSec: row.restSec,
-                    sets: sets
+                    sets: sets(of: row.id)
                 )
             }
         return Workout(

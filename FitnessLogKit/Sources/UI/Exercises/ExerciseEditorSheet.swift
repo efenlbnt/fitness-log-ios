@@ -128,17 +128,6 @@ struct ExerciseEditorSheet: View {
     }
 }
 
-extension View {
-    /// iOS'ta başlığı satır içi gösterir; `swift test`'in derlendiği macOS'ta yok sayılır.
-    fileprivate func navigationBarTitleDisplayModeInline() -> some View {
-        #if os(iOS)
-            navigationBarTitleDisplayMode(.inline)
-        #else
-            self
-        #endif
-    }
-}
-
 #if DEBUG
     #Preview("Editor · Empty · Light") {
         @Previewable @State var name = ""

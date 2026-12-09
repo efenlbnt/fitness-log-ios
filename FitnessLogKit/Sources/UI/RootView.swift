@@ -4,10 +4,10 @@ import SwiftUI
 /// Uygulamanın kök görünümü: her sekmenin kendi `NavigationStack`'i olan `TabView`.
 public struct RootView: View {
     @State private var selection: AppTab = .workout
-    private let exerciseRepository: any ExerciseRepository
+    private let dependencies: AppDependencies
 
-    public init(exerciseRepository: any ExerciseRepository) {
-        self.exerciseRepository = exerciseRepository
+    public init(dependencies: AppDependencies) {
+        self.dependencies = dependencies
     }
 
     public var body: some View {
@@ -16,6 +16,7 @@ public struct RootView: View {
                 Tab(value: tab) {
                     NavigationStack {
                         screen(for: tab)
+                            .restTimerBanner(dependencies.restTimer)
                     }
                 } label: {
                     Label {
@@ -33,8 +34,8 @@ public struct RootView: View {
     @ViewBuilder
     private func screen(for tab: AppTab) -> some View {
         switch tab {
-        case .workout: WorkoutScreen()
-        case .exercises: ExercisesScreen(repository: exerciseRepository)
+        case .workout: WorkoutScreen(dependencies: dependencies)
+        case .exercises: ExercisesScreen(repository: dependencies.exerciseRepository)
         case .history: HistoryScreen()
         case .progress: ProgressScreen()
         case .settings: SettingsScreen()
@@ -44,11 +45,11 @@ public struct RootView: View {
 
 #if DEBUG
     #Preview("Light") {
-        RootView(exerciseRepository: PreviewExerciseRepository())
+        RootView(dependencies: .preview)
     }
 
     #Preview("Dark") {
-        RootView(exerciseRepository: PreviewExerciseRepository())
+        RootView(dependencies: .preview)
             .preferredColorScheme(.dark)
     }
 #endif

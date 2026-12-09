@@ -8,22 +8,27 @@ an offline-first workout log, rebuilt with Swift, SwiftUI and Clean Architecture
 ![Swift](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
 ![iOS](https://img.shields.io/badge/iOS-26%2B-000000?logo=apple&logoColor=white)
 
-> **Status: work in progress.** The database and the exercise library are in place; workout logging is not
-> implemented yet. See the [roadmap](#roadmap).
+> **Status: work in progress.** Workout logging and the exercise library work; routines, history and progress
+> charts are next. See the [roadmap](#roadmap).
 
 ## Screens
 
 <p align="center">
+  <img src="docs/media/04-active-light.png" width="240" alt="Active workout with a completed set and the rest timer, light mode">
+  &nbsp;
+  <img src="docs/media/04-active-dark.png" width="240" alt="Active workout with the rest timer, dark mode">
+  &nbsp;
   <img src="docs/media/03-library-light.png" width="240" alt="Exercise library grouped by muscle group, light mode">
-  &nbsp;
-  <img src="docs/media/03-search-filter-dark.png" width="240" alt="Searching for press with the Shoulders filter, dark mode">
-  &nbsp;
-  <img src="docs/media/03-editor-dark.png" width="240" alt="Adding a custom exercise, dark mode">
 </p>
 
 ## What exists now
 
 - SwiftUI app with five tabs (Workout, Exercises, History, Progress, Settings), each with its own `NavigationStack`.
+- Workout logging: start a workout, add exercises with a multi-select picker, log weight/reps/duration per set with
+  hints from the previous workout, complete sets, finish or discard. Every edit is saved right away, so an
+  in-progress workout survives the app being killed.
+- Rest timer that starts when a set is completed (±15 s, skip), shown on every tab, with a haptic at zero and a local
+  notification when it ends in the background.
 - Exercise library: 64 built-in exercises (English + Turkish names), search that ignores case and Turkish I/ı/İ/i,
   a single-choice muscle-group filter, and custom exercises (add, edit, delete; exercises used in a workout or
   routine are archived instead of deleted).
@@ -32,7 +37,7 @@ an offline-first workout log, rebuilt with Swift, SwiftUI and Clean Architecture
 - Clean Architecture modules in a local Swift package; GRDB database with named migrations and repositories for
   exercises, workouts and routines; a clock abstraction (`AppClock`).
 - Unit tests (Swift Testing; the same contract tests run against in-memory fakes and the GRDB repositories), UI tests
-  (XCUITest) for launch, tabs and the exercise library, SwiftLint + swift-format and a GitHub Actions workflow.
+  (XCUITest) for launch, tabs, the exercise library and the start → log set → finish flow, SwiftLint + swift-format and a GitHub Actions workflow.
 
 ## Roadmap
 
@@ -41,7 +46,7 @@ Planned features, in order. They follow the product rules of the Android app.
 1. ~~Project skeleton and CI~~ (done)
 2. ~~Domain model and database~~ (done)
 3. ~~Exercise library~~ (done)
-4. Active workout logging (sets, reps, weight, rest timer)
+4. ~~Active workout logging (sets, reps, weight, rest timer)~~ (done)
 5. Routines (workout templates)
 6. Workout history and detail
 7. Progress charts and personal records (estimated 1RM, weekly volume)

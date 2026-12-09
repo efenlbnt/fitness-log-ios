@@ -39,10 +39,19 @@ public final class InMemoryStore: Sendable {
             state.observers[id] = notify
             return id
         }
+        // Gözlemci ayrı bir görevde kaldırılır: burada store kilidini senkron almak kilitlenmeye yol açtı
+        // (gözlemlenen: `write` store kilidini tutarken `yield` ediyor, `onTermination` ise store kilidini bekliyordu;
+        // kilitler ters sırada alınıyordu). Kaldırmayı ayrı görevde yapmak kilitlenmeyi giderdi. Bitmiş akışa
+        // `yield` etkisizdir, gözlemcinin kısa süre fazladan kalması zararsız; yayın sırası korunur.
         continuation.onTermination = { [weak self] _ in
-            self?.state.withLock { _ = $0.observers.removeValue(forKey: id) }
+            Task { self?.state.withLock { _ = $0.observers.removeValue(forKey: id) } }
         }
         return stream
+    }
+
+    /// Etkin gözlemci sayısı; yalnızca aboneliklerin sonlandığını doğrulayan testler için.
+    public var observerCount: Int {
+        state.withLock { $0.observers.count }
     }
 
     /// `body`'yi tablaların bir kopyasında çalıştırır; hata fırlatmazsa kopyayı yazar ve gözlemcileri uyarır.

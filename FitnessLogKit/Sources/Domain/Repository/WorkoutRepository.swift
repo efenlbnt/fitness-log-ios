@@ -23,11 +23,31 @@ public protocol WorkoutRepository: Sendable {
     /// `id`'li antrenmanı (bitmiş veya devam eden) yayar; yoksa veya silinince `nil`.
     func observeWorkout(id: Int64) -> any AsyncSequence<Workout?, any Error> & Sendable
 
+    /// "Önceki" ipuçları: `exerciseIds`'teki her egzersiz için, o egzersizin en az bir **tamamlanmış** setinin
+    /// bulunduğu **bitmiş** (`finishedAt != nil`) antrenmanlardan en son başlayanı (`startedAt` azalan, eşitlikte
+    /// `id` azalan) seçer ve o egzersizin o antrenmandaki yalnızca tamamlanmış setlerini yayar. Devam eden
+    /// antrenman bitmemiş olduğu için hiçbir zaman kaynak olmaz.
+    /// - Egzersiz o antrenmanda birden fazla kez geçiyorsa tüm geçişlerin setleri art arda eklenir: önce antrenman
+    ///   egzersizinin, sonra setin sırasına göre (`position` artan, eşitlikte `id` artan).
+    /// - Böyle bir antrenmanı olmayan egzersiz sözlükte anahtar olarak yoktur; boş `exerciseIds` `[:]` yayar.
+    func observePreviousSets(exerciseIds: Set<Int64>)
+        -> any AsyncSequence<[Int64: [WorkoutSet]], any Error> & Sendable
+
     /// `startedAt` anında başlayan, verilen `name`'li boş, devam eden bir antrenman oluşturur ve id'sini döndürür.
     func createWorkout(startedAt: Date, name: String?) async throws -> Int64
 
     /// `id`'li antrenmanın `finishedAt` değerini yazar; yoksa no-op.
     func finishWorkout(id: Int64, finishedAt: Date) async throws
+
+    /// Tek transaction'da `id`'li antrenmanı yalnızca tamamlanmış setleriyle bitirir; kontrol ve yazmalar aynı
+    /// transaction'dadır (araya başka yazma giremez):
+    /// - Antrenman yoksa hiçbir şey yazmaz, `.notFound` döner.
+    /// - Hiçbir egzersizinde tamamlanmış set yoksa hiçbir şey yazmaz, `.noCompletedSets` döner.
+    /// - Aksi halde tamamlanmamış setleri siler, tamamlanmış seti olmayan antrenman egzersizlerini siler,
+    ///   `finishedAt`'i yazar ve `.finished` döner. Kalan egzersiz ve setlerin `position` değerleri değişmez.
+    ///
+    /// Antrenmanın zaten bitmiş olup olmadığına bakmaz (bitmişse `finishedAt` üzerine yazılır).
+    func finishWorkoutKeepingCompletedSets(id: Int64, finishedAt: Date) async throws -> FinishWorkoutResult
 
     /// `id`'li antrenmanı egzersizleri ve setleriyle birlikte siler (CASCADE); yoksa no-op.
     func deleteWorkout(id: Int64) async throws
@@ -35,6 +55,13 @@ public protocol WorkoutRepository: Sendable {
     /// `exerciseId`'li egzersizi `workoutId`'li antrenmanın sonuna (`max + 1`) verilen `targetReps` ve `restSec`
     /// ile ekler ve yeni antrenman egzersizinin id'sini döndürür.
     func addExercise(workoutId: Int64, exerciseId: Int64, targetReps: Int?, restSec: Int?) async throws -> Int64
+
+    /// Tek transaction'da `exerciseIds`'i verilen sırayla `workoutId`'li antrenmanın sonuna (`max + 1`, art arda)
+    /// `targetReps` ve `restSec` `nil` ile ekler ve her birine tek boş set (`position` 0, tamamlanmamış) açar. Aynı
+    /// egzersiz birden fazla kez geçebilir; her geçiş ayrı bir antrenman egzersizi olur. Antrenman veya
+    /// listedeki herhangi bir egzersiz yoksa hata fırlatır ve hiçbir şey yazılmaz. Boş `exerciseIds` hiçbir şey
+    /// yazmaz.
+    func addExercises(workoutId: Int64, exerciseIds: [Int64]) async throws
 
     /// `workoutExerciseId`'li antrenman egzersizini setleriyle birlikte siler; yoksa no-op. Kalan kardeşlerin
     /// `position` değerleri değişmez.

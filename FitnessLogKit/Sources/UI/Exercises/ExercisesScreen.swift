@@ -173,10 +173,6 @@ extension ExercisesMessage.Kind {
     }
 }
 
-private func localized(_ key: String) -> String {
-    Bundle.module.localizedString(forKey: key, value: nil, table: nil)
-}
-
 /// Liste üstündeki yatay kaydırmalı, tek seçimli kas grubu chip'leri.
 private struct MuscleGroupFilterBar: View {
     let selected: MuscleGroup?

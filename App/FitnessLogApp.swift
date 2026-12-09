@@ -7,7 +7,7 @@ struct FitnessLogApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView(exerciseRepository: container.exerciseRepository)
+            RootView(dependencies: container.dependencies)
         }
     }
 }

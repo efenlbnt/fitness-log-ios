@@ -34,4 +34,5 @@ Gruplar sırayla yürür (A → B → C). Aynı gruptaki görevler paralel ajanl
 - Hatırlatıcı planlama penceresi (ör. 2 hafta ileri) ve uygulama uzun süre açılmazsa ne olacağı (BGAppRefreshTask ile uzatma?).
 
 ## Şefe notlar
+- Adım 04 review notu: ön plan bildirim bastırma (`App/AppContainer.swift` `ForegroundNotificationSuppressor`) şu an **tüm** bildirimleri bastırıyor; hatırlatıcı eklenince bastırmayı `request.identifier == "rest-timer"` ile sınırla (delegate'i `UserNotificationRestScheduler`'ın yanına, DataLayer'a taşımak en temizi).
 - Android review bulguları: kopyalanan tema kodu, bildirim dili, saat dilimi değişimi.

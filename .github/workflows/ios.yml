@@ -50,11 +50,14 @@ jobs:
       - name: Cache SwiftPM
         uses: actions/cache@v4
         with:
+          # Yalnız bağımlılık kaynakları: derleme çıktıları (`.build/debug` vb.) önbelleğe alınmaz, çünkü anahtar yalnız
+          # Package.resolved'la değişir ve eski çıktılar yeni kaynak dosyalarını (ör. String Catalog) atlayabiliyor.
           path: |
-            FitnessLogKit/.build
+            FitnessLogKit/.build/checkouts
+            FitnessLogKit/.build/repositories
             ~/Library/Caches/org.swift.swiftpm
-          key: spm-${{ runner.os }}-xcode27.2-${{ hashFiles('FitnessLogKit/Package.resolved') }}
-          restore-keys: spm-${{ runner.os }}-xcode27.2-
+          key: spm-sources-${{ runner.os }}-xcode27.2-${{ hashFiles('FitnessLogKit/Package.resolved') }}
+          restore-keys: spm-sources-${{ runner.os }}-xcode27.2-
 
       - name: Generate Xcode project
         run: xcodegen generate

@@ -68,6 +68,86 @@ public struct GRDBWorkoutRepository: WorkoutRepository {
         }
     }
 
+    /// Kaynak antrenman egzersiz başına bir kez seçilir (`ROW_NUMBER`; aday satırlar `exercise_id` index'iyle
+    /// bulunur), sonra o antrenmandaki o egzersizin tamamlanmış setleri tek sorguda okunur.
+    public func observePreviousSets(exerciseIds: Set<Int64>)
+        -> any AsyncSequence<[Int64: [WorkoutSet]], any Error> & Sendable
+    {
+        ValueObservation
+            .tracking { db -> [Int64: [WorkoutSet]] in
+                guard !exerciseIds.isEmpty else { return [:] }
+                let request: SQLRequest<Row> = """
+                    WITH source AS (
+                        SELECT we.exercise_id, we.workout_id, ROW_NUMBER() OVER (
+                            PARTITION BY we.exercise_id ORDER BY w.started_at DESC, w.id DESC
+                        ) AS recency
+                        FROM workout_exercise AS we
+                        JOIN workout AS w ON w.id = we.workout_id
+                        WHERE we.exercise_id IN \(exerciseIds) AND w.finished_at IS NOT NULL
+                            AND EXISTS (
+                                SELECT 1 FROM workout_set AS s
+                                WHERE s.workout_exercise_id = we.id AND s.completed = 1
+                            )
+                    )
+                    SELECT ws.*, we.exercise_id AS source_exercise_id
+                    FROM source
+                    JOIN workout_exercise AS we
+                        ON we.workout_id = source.workout_id AND we.exercise_id = source.exercise_id
+                    JOIN workout_set AS ws ON ws.workout_exercise_id = we.id AND ws.completed = 1
+                    WHERE source.recency = 1
+                    ORDER BY we.position, we.id, ws.position, ws.id
+                    """
+                var result: [Int64: [WorkoutSet]] = [:]
+                for row in try request.fetchAll(db) {
+                    let exerciseId: Int64 = row["source_exercise_id"]
+                    result[exerciseId, default: []].append(try WorkoutSetRecord(row: row).toDomain())
+                }
+                return result
+            }
+            .removeDuplicates()
+            .values(in: writer)
+    }
+
+    public func finishWorkoutKeepingCompletedSets(id: Int64, finishedAt: Date) async throws -> FinishWorkoutResult {
+        try await writer.write { db in
+            guard try WorkoutRecord.exists(db, key: id) else { return .notFound }
+            let hasCompletedSet = try Bool.fetchOne(
+                db,
+                sql: """
+                    SELECT EXISTS (
+                        SELECT 1 FROM workout_set AS s
+                        JOIN workout_exercise AS we ON we.id = s.workout_exercise_id
+                        WHERE we.workout_id = ? AND s.completed = 1
+                    )
+                    """,
+                arguments: [id]
+            )
+            guard hasCompletedSet == true else { return .noCompletedSets }
+            try db.execute(
+                sql: """
+                    DELETE FROM workout_set
+                    WHERE completed = 0
+                        AND workout_exercise_id IN (SELECT id FROM workout_exercise WHERE workout_id = ?)
+                    """,
+                arguments: [id]
+            )
+            // Kalan setlerin hepsi tamamlanmış: seti kalmayan egzersizin tamamlanmış seti yoktu.
+            try db.execute(
+                sql: """
+                    DELETE FROM workout_exercise
+                    WHERE workout_id = ?
+                        AND NOT EXISTS (SELECT 1 FROM workout_set WHERE workout_exercise_id = workout_exercise.id)
+                    """,
+                arguments: [id]
+            )
+            _ =
+                try WorkoutRecord
+                .filter(key: id)
+                .updateAll(db, Column("finished_at").set(to: finishedAt.epochMillis))
+            return .finished
+        }
+    }
+
     public func deleteWorkout(id: Int64) async throws {
         try await writer.write { db in
             _ = try WorkoutRecord.deleteOne(db, key: id)
@@ -81,21 +161,21 @@ public struct GRDBWorkoutRepository: WorkoutRepository {
         restSec: Int?
     ) async throws -> Int64 {
         try await writer.write { db in
-            let maxPosition = try Int.fetchOne(
-                db,
-                sql: "SELECT MAX(position) FROM workout_exercise WHERE workout_id = ?",
-                arguments: [workoutId]
+            try Self.appendExercise(
+                db, workoutId: workoutId, exerciseId: exerciseId, targetReps: targetReps, restSec: restSec
             )
-            var record = WorkoutExerciseRecord(
-                id: nil,
-                workoutId: workoutId,
-                exerciseId: exerciseId,
-                position: (maxPosition ?? -1) + 1,
-                targetReps: targetReps,
-                restSec: restSec
-            )
-            try record.insert(db)
-            return record.id ?? 0
+        }
+    }
+
+    public func addExercises(workoutId: Int64, exerciseIds: [Int64]) async throws {
+        try await writer.write { db in
+            for exerciseId in exerciseIds {
+                let workoutExerciseId = try Self.appendExercise(
+                    db, workoutId: workoutId, exerciseId: exerciseId, targetReps: nil, restSec: nil
+                )
+                var set = WorkoutSetRecord(WorkoutSet(position: 0), workoutExerciseId: workoutExerciseId, position: 0)
+                try set.insert(db)
+            }
         }
     }
 
@@ -142,6 +222,31 @@ public struct GRDBWorkoutRepository: WorkoutRepository {
         try await writer.write { db in
             _ = try WorkoutSetRecord.deleteOne(db, key: id)
         }
+    }
+
+    /// Antrenman egzersizini antrenmanın sonuna (`max + 1`) ekler ve id'sini döndürür.
+    private static func appendExercise(
+        _ db: Database,
+        workoutId: Int64,
+        exerciseId: Int64,
+        targetReps: Int?,
+        restSec: Int?
+    ) throws -> Int64 {
+        let maxPosition = try Int.fetchOne(
+            db,
+            sql: "SELECT MAX(position) FROM workout_exercise WHERE workout_id = ?",
+            arguments: [workoutId]
+        )
+        var record = WorkoutExerciseRecord(
+            id: nil,
+            workoutId: workoutId,
+            exerciseId: exerciseId,
+            position: (maxPosition ?? -1) + 1,
+            targetReps: targetReps,
+            restSec: restSec
+        )
+        try record.insert(db)
+        return record.id ?? 0
     }
 
     /// Antrenman kayıtlarını egzersizleri ve setleriyle tek okuma içinde birleştirir (antrenman sayısından
