@@ -83,15 +83,34 @@ jobs:
           echo "SIMULATOR_UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl bootstatus "$UDID" -b
 
-      # Test başına süre sınırı: takılan bir UI testi tüm işi beklemek yerine birkaç dakikada düşürür. Yeni açılan
-      # simülatörde uygulamanın ilk açılışı runner'da 3 dakikayı aşabildiği için varsayılan 300, en fazla 600 sn.
-      - name: Build and test on simulator
+      - name: Build for testing
+        run: |
+          xcodebuild build-for-testing \
+            -project FitnessLog.xcodeproj \
+            -scheme FitnessLog \
+            -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" \
+            -derivedDataPath build/DerivedData
+
+      # Uygulama testlerden önce bir kez açılıp kapatılır: yeni açılan simülatörde ilk (soğuk) açılış runner'da
+      # XCUITest'in açılış zaman aşımını aşıyordu ve her koşuda ilk UI testini düşürüyordu.
+      - name: Warm up app
+        run: |
+          xcrun simctl install "$SIMULATOR_UDID" build/DerivedData/Build/Products/Debug-iphonesimulator/FitnessLog.app
+          xcrun simctl launch "$SIMULATOR_UDID" com.efenlbnt.fitnesslog -uiTesting
+          sleep 10
+          xcrun simctl terminate "$SIMULATOR_UDID" com.efenlbnt.fitnesslog
+
+      # `test` (not `test-without-building`): aynı DerivedData'yı kullandığı için yeniden derlemez; `test-without-building`
+      # paket test paketlerinde "test runner timed out while preparing" veriyordu. Test başına süre sınırı: takılan bir
+      # UI testi tüm işi beklemek yerine birkaç dakikada düşürür.
+      - name: Test on simulator
         timeout-minutes: 30
         run: |
           xcodebuild test \
             -project FitnessLog.xcodeproj \
             -scheme FitnessLog \
             -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" \
+            -derivedDataPath build/DerivedData \
             -parallel-testing-enabled NO \
             -test-timeouts-enabled YES \
             -default-test-execution-time-allowance 300 \
