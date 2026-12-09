@@ -7,7 +7,7 @@ Durumlar: ⏳ Bekliyor · 🚧 Devam ediyor · ✅ Tamamlandı · ⏸️ Ertelen
 | 01 | Proje iskeleti ve CI | ✅ Tamamlandı | 2026-12-08 | Yerelde ve GitHub CI'da (`xcode-27`, 11 dk) lint/test/build yeşil |
 | 02 | Domain modeli ve veritabanı | ✅ Tamamlandı | 2026-12-08 | Yerelde ve CI'da (9 dk 44 sn) lint + 47 test yeşil |
 | 03 | Egzersiz kütüphanesi | ✅ Tamamlandı | 2026-12-09 | Yerelde ve CI'da (11 dk 40 sn) lint + 84 test yeşil |
-| 04 | Aktif antrenman kaydı akışı | 🚧 Devam ediyor | 2026-12-09 | Yerelde lint + 185 test yeşil; CI push'ta doğrulanacak |
+| 04 | Aktif antrenman kaydı akışı | ✅ Tamamlandı | 2026-12-10 | Yerelde ve CI'da lint + 185 test yeşil (ısınma adımıyla) |
 | 05 | Rutinler (antrenman şablonları) | ⏳ Bekliyor | | |
 | 06 | Antrenman geçmişi ve detay | ⏳ Bekliyor | | |
 | 07 | İlerleme grafikleri ve kişisel rekorlar | ⏳ Bekliyor | | |
@@ -50,4 +50,5 @@ Yok (2026-12-06'da kullanıcı önerilen seçenekleri onayladı; aşağıda).
 2026-12-09 — Commit `547a3be` push edildi; CI yeşil (11 dk 40 sn).
 2026-12-09 — CI sağlamlaştırma (simülatör önceden açılır, test başına süre sınırı), sekme testlerinin kök nedeni (güvenilmez `Tab` identifier'ları → sekme sırasıyla bulma) ve kararsız `archivedExercisesNameCanBeReused` düzeltildi; CI yeşil.
 2026-12-09 — Adım 04 yerelde tamamlandı: 6 use case (Start/ObserveActive/AddExercises/CompleteSet/Finish/Discard), ipucu kuralı, girdi ayrıştırma, `RestTimerState`; GRDB'de önceki setler (tek SQL, pencere fonksiyonu), atomik bitirme ve çoklu ekleme; başlat + aktif antrenman ekranları, çoklu seçimli egzersiz seçici (`UI/ExercisePicker`), ortak `SetRow`/`SetInputField`; dinlenme banner'ı (±15, atla, sıfırda titreşim); arka plan bildirimi + izin; XCUITest (başlat → egzersiz ekle → set → bitir). Temiz build: lint 0, simülatörde 185 test yeşil; `docs/media/04-*.png` (6) ve README güncel. Code review: kritik yok; önemli 5 (CI `restore-keys`, sayı klavyesinde "Bitti" yok, gereksiz `pendingEchoes`, opsiyonel scheduler, tekrarlanan no-op scheduler'lar) ve küçüklerin çoğu düzeltildi. Entegrasyonda banner'ın nav bar'ı örtmesi ve test fake'indeki kilitlenme giderildi.
-Sıradaki: commit + push + CI → Adım 04 ✅ → Adım 05 (rutinler).
+2026-12-10 — Commit `a59c1b8` + CI düzeltmeleri (`89b4add`, `0391903`); CI yeşil (23 dk; build 12 dk, ısınma 54 sn, UI testleri ilk denemede).
+Sıradaki: Adım 05 — Rutinler (`docs/plan/05-rutinler.md`).
