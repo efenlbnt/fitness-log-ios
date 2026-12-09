@@ -21,8 +21,5 @@ public enum AppTab: String, CaseIterable, Hashable, Sendable {
         }
     }
 
-    /// UI testlerinin sekme düğmesini bulduğu kimlik.
-    var accessibilityIdentifier: String { "tab.\(rawValue)" }
-
     var title: Text { Text(LocalizedStringKey(titleKey), bundle: .module) }
 }

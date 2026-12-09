@@ -24,7 +24,6 @@ public struct RootView: View {
                         Image(systemName: tab.systemImage)
                     }
                 }
-                .accessibilityIdentifier(tab.accessibilityIdentifier)
             }
         }
         .tint(Palette.accent)

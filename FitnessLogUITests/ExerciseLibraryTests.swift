@@ -11,7 +11,7 @@ final class ExerciseLibraryTests: XCTestCase {
         continueAfterFailure = false
         app.launchArguments = ["-uiTesting", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
-        app.buttons["tab.exercises"].tap()
+        app.tabBars.buttons.element(boundBy: 1).tap()  // Egzersizler (bkz. LaunchTests)
     }
 
     func testSeededLibrarySearchAndFilter() {
