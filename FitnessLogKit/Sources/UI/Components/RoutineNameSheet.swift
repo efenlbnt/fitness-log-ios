@@ -38,7 +38,7 @@ struct RoutineNameSection: View {
         return Text(verbatim: "\(length)/\(max)")
             .monospacedDigit()
             .foregroundStyle(length > max ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
-            .accessibilityLabel(Text("routineName.counter \(length) \(max)", bundle: .module))
+            .accessibilityLabel(Text("text.counter \(length) \(max)", bundle: .module))
     }
 }
 

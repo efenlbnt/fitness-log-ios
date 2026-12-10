@@ -24,6 +24,8 @@ an offline-first workout log, rebuilt with Swift, SwiftUI and Clean Architecture
   <img src="docs/media/05-routines-light.png" width="240" alt="Workout tab with routine cards, light mode">
   &nbsp;
   <img src="docs/media/05-editor-dark.png" width="240" alt="Routine editor with target sets, reps and rest, dark mode">
+  &nbsp;
+  <img src="docs/media/06-history-light.png" width="240" alt="History tab with a monthly calendar and the month's workouts, light mode">
 </p>
 
 ## What exists now
@@ -35,6 +37,10 @@ an offline-first workout log, rebuilt with Swift, SwiftUI and Clean Architecture
 - Routines (workout templates): routine cards on the Workout tab, an editor with drag-to-reorder (plus VoiceOver
   move actions) and target sets / reps / rest per exercise, start a workout from a routine in one tap, and save a
   finished workout as a new routine.
+- History: a custom monthly calendar (first weekday from the locale, days with workouts marked) and the month's
+  workouts with duration and volume; a detail screen with sets, duration and total volume; editing (name, note, set
+  values, add/remove sets, remove exercises; saved only on Save); delete with undo while History is on screen; save a
+  past workout as a routine.
 - Rest timer that starts when a set is completed (±15 s, skip), shown on every tab, with a haptic at zero and a local
   notification when it ends in the background.
 - Exercise library: 64 built-in exercises (English + Turkish names), search that ignores case and Turkish I/ı/İ/i,
@@ -45,7 +51,7 @@ an offline-first workout log, rebuilt with Swift, SwiftUI and Clean Architecture
 - Clean Architecture modules in a local Swift package; GRDB database with named migrations and repositories for
   exercises, workouts and routines; a clock abstraction (`AppClock`).
 - Unit tests (Swift Testing; the same contract tests run against in-memory fakes and the GRDB repositories), UI tests
-  (XCUITest) for launch, tabs, the exercise library and the start → log set → finish flow, routines (create → start, save a finished workout as a routine), SwiftLint + swift-format and a GitHub Actions workflow.
+  (XCUITest) for launch, tabs, the exercise library and the start → log set → finish flow, routines (create → start, save a finished workout as a routine), history (delete → undo, edit), SwiftLint + swift-format and a GitHub Actions workflow.
 
 ## Roadmap
 
@@ -56,7 +62,7 @@ Planned features, in order. They follow the product rules of the Android app.
 3. ~~Exercise library~~ (done)
 4. ~~Active workout logging (sets, reps, weight, rest timer)~~ (done)
 5. ~~Routines (workout templates)~~ (done)
-6. Workout history and detail
+6. ~~Workout history and detail~~ (done)
 7. Progress charts and personal records (estimated 1RM, weekly volume)
 8. HealthKit (Apple Health) integration
 9. Settings, units and reminders

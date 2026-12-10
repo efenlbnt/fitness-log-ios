@@ -11,9 +11,11 @@ private enum SetTableLayout {
     static let checkWidth: CGFloat = 44
 }
 
-/// Sütun başlıkları: Set · Önceki · tipe göre alanlar · (tik).
+/// Sütun başlıkları: Set · Önceki · tipe göre alanlar · (tik). Düzenlemede (`isEditing`, `EditSetRow` ile) "Önceki"
+/// ve tik sütunu yoktur, alanlar kalan genişliği paylaşır.
 struct SetTableHeader: View {
     let type: ExerciseType
+    var isEditing = false
 
     @ScaledMetric(relativeTo: .body) private var numberWidth = SetTableLayout.numberWidth
     @ScaledMetric(relativeTo: .body) private var fieldWidth = SetTableLayout.fieldWidth
@@ -22,15 +24,23 @@ struct SetTableHeader: View {
     var body: some View {
         HStack(spacing: SetTableLayout.spacing) {
             Text("set.column.set", bundle: .module).frame(width: numberWidth)
-            Text("set.column.previous", bundle: .module).frame(maxWidth: .infinity)
+            if !isEditing {
+                Text("set.column.previous", bundle: .module).frame(maxWidth: .infinity)
+            }
             switch type {
             case .weightReps, .bodyweightReps:
-                weightColumnTitle.frame(width: fieldWidth)
-                Text("set.column.reps", bundle: .module).frame(width: fieldWidth)
+                weightColumnTitle
+                    .frame(width: isEditing ? nil : fieldWidth).frame(maxWidth: isEditing ? .infinity : nil)
+                Text("set.column.reps", bundle: .module)
+                    .frame(width: isEditing ? nil : fieldWidth).frame(maxWidth: isEditing ? .infinity : nil)
             case .duration:
-                Text("set.column.duration", bundle: .module).frame(width: fieldWidth * 2 + SetTableLayout.spacing)
+                Text("set.column.duration", bundle: .module)
+                    .frame(width: isEditing ? nil : fieldWidth * 2 + SetTableLayout.spacing)
+                    .frame(maxWidth: isEditing ? .infinity : nil)
             }
-            Color.clear.frame(width: checkWidth, height: 1)
+            if !isEditing {
+                Color.clear.frame(width: checkWidth, height: 1)
+            }
         }
         .font(.caption.weight(.medium))
         .foregroundStyle(.secondary)
@@ -79,19 +89,92 @@ struct SetRow: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity)
-            switch type {
-            case .weightReps, .bodyweightReps:
-                field(.weight, placeholder: hint?.weightKg.map { SetInputFormat.formatWeight($0, locale: locale) })
-                    .frame(width: fieldWidth)
-                field(.reps, placeholder: hint?.reps.map(String.init))
-                    .frame(width: fieldWidth)
-            case .duration:
-                field(.duration, placeholder: hint?.durationSec.map(String.init))
-                    .frame(width: fieldWidth * 2 + SetTableLayout.spacing)
-            }
+            SetValueFields(
+                number: number, type: type, hint: hint, text: text, missingFields: missingFields,
+                identifierPrefix: identifierPrefix, fieldWidth: fieldWidth, onTextChange: onTextChange)
             CompleteSetButton(completed: completed, action: onToggleComplete)
                 .frame(width: checkWidth)
                 .accessibilityIdentifier("\(identifierPrefix).complete")
+        }
+    }
+
+    private var previousText: Text { setValuesText(previous, type: type, locale: locale) }
+}
+
+/// Setin değerleri tipine göre: "80 kg × 8", "+10 kg × 8", "8 tekrar" ya da "1:30"; değer yoksa "—". "Önceki" sütunu
+/// ve Geçmiş detayı kullanır.
+func setValuesText(_ set: WorkoutSet?, type: ExerciseType, locale: Locale) -> Text {
+    let weight = set?.weightKg.map { SetInputFormat.formatWeight($0, locale: locale) }
+    let reps = set?.reps
+    switch type {
+    case .duration:
+        if let duration = set?.durationSec { return Text(verbatim: SetInputFormat.formatDuration(duration)) }
+    case .weightReps:
+        if let weight, let reps { return Text("set.values.weightReps \(weight) \(reps)", bundle: .module) }
+    case .bodyweightReps:
+        if let weight, let reps, set?.weightKg ?? 0 > 0 {
+            return Text("set.values.addedWeightReps \(weight) \(reps)", bundle: .module)
+        }
+        if let reps { return Text("set.values.reps \(reps)", bundle: .module) }
+    }
+    return Text(verbatim: "—")
+}
+
+/// Düzenleme set satırı (Geçmiş): numara ve tipe göre giriş alanları; "Önceki" ve tamamla tiki yok (bitmiş
+/// antrenmanın her seti tamamlanmıştır). Başlık: `SetTableHeader(type:isEditing: true)`.
+struct EditSetRow: View {
+    /// 1'den başlayan set numarası.
+    let number: Int
+    let type: ExerciseType
+    let text: SetInputText
+    let missingFields: Set<SetField>
+    /// Alan tanımlayıcılarının öneki; ör. `editSet.<workoutExerciseId>.<index>` → `….weight`.
+    let identifierPrefix: String
+    let onTextChange: (SetField, String) -> Void
+
+    @ScaledMetric(relativeTo: .body) private var numberWidth = SetTableLayout.numberWidth
+
+    var body: some View {
+        HStack(spacing: SetTableLayout.spacing) {
+            Text(verbatim: "\(number)")
+                .font(.body.weight(.semibold))
+                .monospacedDigit()
+                .frame(width: numberWidth)
+                .accessibilityHidden(true)
+            SetValueFields(
+                number: number, type: type, hint: nil, text: text, missingFields: missingFields,
+                identifierPrefix: identifierPrefix, fieldWidth: nil, onTextChange: onTextChange)
+        }
+    }
+}
+
+/// Set satırlarının tipe göre giriş alanları (`SetRow` ve `EditSetRow` ortak).
+private struct SetValueFields: View {
+    let number: Int
+    let type: ExerciseType
+    let hint: WorkoutSet?
+    let text: SetInputText
+    let missingFields: Set<SetField>
+    let identifierPrefix: String
+    /// Alan genişliği; `nil` = alanlar kalan genişliği paylaşır.
+    let fieldWidth: CGFloat?
+    let onTextChange: (SetField, String) -> Void
+
+    @Environment(\.locale) private var locale
+
+    var body: some View {
+        switch type {
+        case .weightReps, .bodyweightReps:
+            field(.weight, placeholder: hint?.weightKg.map { SetInputFormat.formatWeight($0, locale: locale) })
+                .frame(width: fieldWidth)
+                .frame(maxWidth: fieldWidth == nil ? .infinity : nil)
+            field(.reps, placeholder: hint?.reps.map(String.init))
+                .frame(width: fieldWidth)
+                .frame(maxWidth: fieldWidth == nil ? .infinity : nil)
+        case .duration:
+            field(.duration, placeholder: hint?.durationSec.map(String.init))
+                .frame(width: fieldWidth.map { $0 * 2 + SetTableLayout.spacing })
+                .frame(maxWidth: fieldWidth == nil ? .infinity : nil)
         }
     }
 
@@ -116,22 +199,6 @@ struct SetRow: View {
         }
     }
 
-    private var previousText: Text {
-        let weight = previous?.weightKg.map { SetInputFormat.formatWeight($0, locale: locale) }
-        let reps = previous?.reps
-        switch type {
-        case .duration:
-            if let duration = previous?.durationSec { return Text(verbatim: SetInputFormat.formatDuration(duration)) }
-        case .weightReps:
-            if let weight, let reps { return Text("set.previous.weightReps \(weight) \(reps)", bundle: .module) }
-        case .bodyweightReps:
-            if let weight, let reps, previous?.weightKg ?? 0 > 0 {
-                return Text("set.previous.addedWeightReps \(weight) \(reps)", bundle: .module)
-            }
-            if let reps { return Text("set.previous.reps \(reps)", bundle: .module) }
-        }
-        return Text(verbatim: "—")
-    }
 }
 
 extension SetField {

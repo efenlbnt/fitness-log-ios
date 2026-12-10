@@ -71,6 +71,9 @@ public final class InMemoryStore: Sendable {
 /// Fake'lerin bulunamayan ebeveyn veya egzersiz için fırlattığı hata (sözleşme hata tipini belirtmez).
 struct NotFoundError: Error {}
 
+/// Fake'lerin var olan id'ye geri yazmada fırlattığı hata (SQLite'ta `UNIQUE` ihlali).
+struct DuplicateIdError: Error {}
+
 protocol Row: Sendable {
     var id: Int64 { get }
 }
@@ -90,6 +93,12 @@ struct Table<Element: Row>: Sendable {
         lastId += 1
         rows.append(makeRow(lastId))
         return lastId
+    }
+
+    /// Satırı kendi id'siyle ekler (geri yükleme); sonraki `insert` id'leri bundan büyük kalır.
+    mutating func insert(restoring row: Element) {
+        lastId = max(lastId, row.id)
+        rows.append(row)
     }
 
     /// `id`'li satırı günceller; yoksa no-op.

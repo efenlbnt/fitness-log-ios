@@ -199,6 +199,93 @@ public final class FakeWorkoutRepository: WorkoutRepository {
     }
 }
 
+// Geçmiş (spec §7) metotları ayrı extension'da: sınıf gövdesi `type_body_length` sınırını aşmasın.
+extension FakeWorkoutRepository {
+    public func observeFinishedWorkouts(in interval: DateInterval)
+        -> any AsyncSequence<[Workout], any Error> & Sendable
+    {
+        let start = interval.start.roundedToMillisecond
+        let end = interval.end.roundedToMillisecond
+        return store.observe { tables in
+            tables.workouts.rows
+                .filter { $0.finishedAt != nil && $0.startedAt >= start && $0.startedAt < end }
+                .sorted { ($0.startedAt, $0.id) > ($1.startedAt, $1.id) }
+                .map(tables.workout)
+        }
+    }
+
+    public func restoreWorkout(_ workout: Workout) async throws {
+        try store.write { tables in
+            let setIds = workout.exercises.flatMap { $0.sets.map(\.id) }
+            guard tables.workouts.row(workout.id) == nil,
+                workout.exercises.allSatisfy({ tables.workoutExercises.row($0.id) == nil }),
+                setIds.allSatisfy({ tables.sets.row($0) == nil })
+            else { throw DuplicateIdError() }
+            guard workout.exercises.allSatisfy({ tables.exercises.row($0.exercise.id) != nil }) else {
+                throw NotFoundError()
+            }
+            tables.workouts.insert(
+                restoring: WorkoutRow(
+                    id: workout.id,
+                    startedAt: workout.startedAt.roundedToMillisecond,
+                    finishedAt: workout.finishedAt?.roundedToMillisecond,
+                    name: workout.name,
+                    note: workout.note
+                )
+            )
+            for item in workout.exercises {
+                tables.workoutExercises.insert(
+                    restoring: WorkoutExerciseRow(
+                        id: item.id,
+                        workoutId: workout.id,
+                        exerciseId: item.exercise.id,
+                        position: item.position,
+                        targetReps: item.targetReps,
+                        restSec: item.restSec
+                    )
+                )
+                for set in item.sets {
+                    tables.sets.insert(restoring: SetRow(workoutExerciseId: item.id, workoutSet: set))
+                }
+            }
+        }
+    }
+
+    public func saveEditedWorkout(_ workout: Workout) async throws {
+        try store.write { tables in
+            guard tables.workouts.row(workout.id) != nil else { return }
+            let existingIds = Set(tables.workoutExercises.rows.filter { $0.workoutId == workout.id }.map(\.id))
+            let keptIds = Set(workout.exercises.map(\.id))
+            guard keptIds.isSubset(of: existingIds) else { throw NotFoundError() }
+
+            tables.workouts.update(workout.id) { row in
+                row.name = workout.name
+                row.note = workout.note
+            }
+            let removedIds = existingIds.subtracting(keptIds)
+            tables.sets.removeAll { removedIds.contains($0.workoutExerciseId) }
+            tables.workoutExercises.removeAll { removedIds.contains($0.id) }
+            for item in workout.exercises {
+                tables.workoutExercises.update(item.id) { $0.position = item.position }
+                let keptSetIds = Set(item.sets.map(\.id).filter { $0 != 0 })
+                tables.sets.removeAll { $0.workoutExerciseId == item.id && !keptSetIds.contains($0.id) }
+                for set in item.sets {
+                    if set.id == 0 {
+                        _ = tables.sets.insert { id in
+                            var row = set
+                            row.id = id
+                            return SetRow(workoutExerciseId: item.id, workoutSet: row)
+                        }
+                    } else if tables.sets.row(set.id)?.workoutExerciseId == item.id {
+                        // Başka antrenman egzersizine ait set güncellenmez (GRDB'deki `workout_exercise_id` filtresi).
+                        tables.sets.update(set.id) { $0.workoutSet = set }
+                    }
+                }
+            }
+        }
+    }
+}
+
 extension Tables {
     /// Antrenman egzersizini antrenmanın sonuna (`max + 1`) ekler ve id'sini döndürür.
     fileprivate mutating func appendExercise(workoutId: Int64, exerciseId: Int64, targetReps: Int?, restSec: Int?)

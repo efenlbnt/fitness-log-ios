@@ -36,7 +36,7 @@ public struct RootView: View {
         switch tab {
         case .workout: WorkoutScreen(dependencies: dependencies)
         case .exercises: ExercisesScreen(repository: dependencies.exerciseRepository)
-        case .history: HistoryScreen()
+        case .history: HistoryScreen(dependencies: dependencies)
         case .progress: ProgressScreen()
         case .settings: SettingsScreen()
         }

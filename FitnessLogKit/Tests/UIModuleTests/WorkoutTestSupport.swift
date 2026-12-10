@@ -66,16 +66,24 @@ final class StubWorkoutRepository: WorkoutRepository {
     private let failsWrites = Mutex(false)
     private let beforeFinish: (@Sendable (FakeWorkoutRepository, Int64) async throws -> Void)?
     private let activeWorkout: (any AsyncSequence<Workout?, any Error> & Sendable)?
+    private let finishedInInterval: (any AsyncSequence<[Workout], any Error> & Sendable)?
+    private let beforeDelete: (@Sendable () async -> Void)?
 
     /// `activeWorkout` verilirse `observeActiveWorkout` onu döndürür (okuma hatası testleri için; tek tüketici).
+    /// `finishedInInterval` verilirse `observeFinishedWorkouts(in:)` onu döndürür (tek tüketici). `beforeDelete`
+    /// `deleteWorkout`'tan hemen önce beklenir (silme sürerken ekrandan ayrılma testleri için).
     init(
         base: FakeWorkoutRepository,
         activeWorkout: (any AsyncSequence<Workout?, any Error> & Sendable)? = nil,
-        beforeFinish: (@Sendable (FakeWorkoutRepository, Int64) async throws -> Void)? = nil
+        finishedInInterval: (any AsyncSequence<[Workout], any Error> & Sendable)? = nil,
+        beforeFinish: (@Sendable (FakeWorkoutRepository, Int64) async throws -> Void)? = nil,
+        beforeDelete: (@Sendable () async -> Void)? = nil
     ) {
         self.base = base
         self.activeWorkout = activeWorkout
+        self.finishedInInterval = finishedInInterval
         self.beforeFinish = beforeFinish
+        self.beforeDelete = beforeDelete
     }
 
     /// Bundan sonraki yazmalar `WriteError` fırlatsın mı.
@@ -110,6 +118,20 @@ final class StubWorkoutRepository: WorkoutRepository {
         return try await base.createWorkout(startedAt: startedAt, name: name)
     }
 
+    func observeFinishedWorkouts(in interval: DateInterval) -> any AsyncSequence<[Workout], any Error> & Sendable {
+        finishedInInterval ?? base.observeFinishedWorkouts(in: interval)
+    }
+
+    func restoreWorkout(_ workout: Workout) async throws {
+        try checkWrite()
+        try await base.restoreWorkout(workout)
+    }
+
+    func saveEditedWorkout(_ workout: Workout) async throws {
+        try checkWrite()
+        try await base.saveEditedWorkout(workout)
+    }
+
     func createWorkoutFromRoutine(routineId: Int64, startedAt: Date) async throws -> Int64? {
         try checkWrite()
         return try await base.createWorkoutFromRoutine(routineId: routineId, startedAt: startedAt)
@@ -127,6 +149,7 @@ final class StubWorkoutRepository: WorkoutRepository {
     }
 
     func deleteWorkout(id: Int64) async throws {
+        await beforeDelete?()
         try checkWrite()
         try await base.deleteWorkout(id: id)
     }

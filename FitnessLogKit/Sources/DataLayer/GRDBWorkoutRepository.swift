@@ -7,7 +7,8 @@ import GRDB
 /// Ekleme metotlarında olmayan ebeveyn veya egzersiz, yabancı anahtar ihlaliyle hata fırlatır ve transaction
 /// geri alınır.
 public struct GRDBWorkoutRepository: WorkoutRepository {
-    private let writer: any DatabaseWriter
+    // `internal`: geçmiş metotları ayrı dosyadaki extension'da (`GRDBWorkoutRepository+History.swift`).
+    let writer: any DatabaseWriter
 
     public init(writer: any DatabaseWriter) {
         self.writer = writer
@@ -251,7 +252,7 @@ public struct GRDBWorkoutRepository: WorkoutRepository {
 
     /// Antrenman kayıtlarını egzersizleri ve setleriyle tek okuma içinde birleştirir (antrenman sayısından
     /// bağımsız olarak dört sorgu). Kayıtların sırası korunur.
-    private static func fetchWorkouts(_ db: Database, records: [WorkoutRecord]) throws -> [Workout] {
+    static func fetchWorkouts(_ db: Database, records: [WorkoutRecord]) throws -> [Workout] {
         let workoutExercises =
             try WorkoutExerciseRecord
             .filter(records.compactMap(\.id).contains(Column("workout_id")))

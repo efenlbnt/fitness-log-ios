@@ -20,6 +20,10 @@ public protocol WorkoutRepository: Sendable {
     /// Bitmiş antrenmanları `startedAt` azalan, eşitlikte `id` azalan sırayla yayar.
     func observeFinishedWorkouts() -> any AsyncSequence<[Workout], any Error> & Sendable
 
+    /// `startedAt`'i yarı açık `[interval.start, interval.end)` aralığında olan bitmiş antrenmanları `startedAt`
+    /// azalan, eşitlikte `id` azalan sırayla yayar (spec §7; ay aralığını çağıran yerel takvimle hesaplar).
+    func observeFinishedWorkouts(in interval: DateInterval) -> any AsyncSequence<[Workout], any Error> & Sendable
+
     /// `id`'li antrenmanı (bitmiş veya devam eden) yayar; yoksa veya silinince `nil`.
     func observeWorkout(id: Int64) -> any AsyncSequence<Workout?, any Error> & Sendable
 
@@ -61,6 +65,21 @@ public protocol WorkoutRepository: Sendable {
 
     /// `id`'li antrenmanı egzersizleri ve setleriyle birlikte siler (CASCADE); yoksa no-op.
     func deleteWorkout(id: Int64) async throws
+
+    /// "Geri al" (spec §7): silinmiş `workout`'u egzersizleri ve setleriyle birlikte **aynı id'lerle** ve tüm
+    /// alanlarıyla tek transaction'da yeniden yazar. Bu id'lerden biri zaten varsa veya bir egzersiz referansı
+    /// bulunamazsa hata fırlatır ve hiçbir şey yazılmaz.
+    func restoreWorkout(_ workout: Workout) async throws
+
+    /// Geçmişte düzenleme kaydı (spec §7), tek transaction'da: `workout.id`'li antrenmanın `name` ve `note`'unu
+    /// yazar ve egzersiz/set listesini verilenle eşitler:
+    /// - Egzersizler yalnızca antrenmanın mevcut antrenman egzersizi id'leriyle gelir (düzenlemede ekleme yok;
+    ///   başka id hata fırlatır ve hiçbir şey yazılmaz). Listede olmayan antrenman egzersizleri setleriyle silinir;
+    ///   kalanların yalnızca `position`'ı yazılır (`exercise`, `targetReps`, `restSec` değişmez).
+    /// - Setler: `id != 0` olan mevcut set değerleri ve `position`'ıyla güncellenir, `id == 0` olan yeni set olarak
+    ///   eklenir, listede olmayan setler silinir.
+    /// - `startedAt` ve `finishedAt` değişmez. Antrenman yoksa no-op.
+    func saveEditedWorkout(_ workout: Workout) async throws
 
     /// `exerciseId`'li egzersizi `workoutId`'li antrenmanın sonuna (`max + 1`) verilen `targetReps` ve `restSec`
     /// ile ekler ve yeni antrenman egzersizinin id'sini döndürür.

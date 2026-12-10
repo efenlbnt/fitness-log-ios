@@ -11,6 +11,10 @@ public enum AppDatabase {
         // Hazır egzersizler (spec §4): migration'lar oluşturma anında bir kez ve tek transaction'da koşar,
         // bu yüzden ikinci açılışta tekrar eklenmez.
         migrator.registerMigration("v2", migrate: ExerciseSeed.insert)
+        // Geçmiş ekranının tarih aralığı ve sıralama sorguları `started_at` üzerinden (spec §7).
+        migrator.registerMigration("v3") { db in
+            try db.create(indexOn: "workout", columns: ["started_at"])
+        }
         return migrator
     }
 
