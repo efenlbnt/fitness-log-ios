@@ -147,8 +147,7 @@ final class HistoryTests: XCTestCase {
         openMenuItem("workoutDetail.edit")
         let field = app.textFields["workoutEdit.name"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
-        field.tap()
-        XCTAssertTrue(field.waitFor(NSPredicate(format: "hasKeyboardFocus == true")))
+        XCTAssertTrue(field.tapUntilFocused())
         field.typeText(name)
         app.buttons["workoutEdit.save"].tap()
         XCTAssertTrue(app.navigationBars.staticTexts[name].waitForExistence(timeout: 5))
@@ -188,8 +187,7 @@ final class HistoryTests: XCTestCase {
 
     private func typeNumber(_ text: String, into field: XCUIElement) {
         XCTAssertTrue(field.waitForExistence(timeout: 5))
-        field.tap()
-        XCTAssertTrue(field.waitFor(NSPredicate(format: "hasKeyboardFocus == true")))
+        XCTAssertTrue(field.tapUntilFocused())
         field.typeText(text)
         XCTAssertEqual(field.value as? String, text)
     }
@@ -232,6 +230,15 @@ extension XCUIElementQuery {
 }
 
 extension XCUIElement {
+    /// Dokunur ve klavye odağını bekler; yavaş makinede (CI) ilk dokunuş odak vermezse bir kez daha dokunur.
+    fileprivate func tapUntilFocused() -> Bool {
+        let focused = NSPredicate(format: "hasKeyboardFocus == true")
+        tap()
+        if waitFor(focused, timeout: 5) { return true }
+        tap()
+        return waitFor(focused, timeout: 5)
+    }
+
     /// `predicate` sağlanana kadar bekler.
     fileprivate func waitFor(_ predicate: NSPredicate, timeout: TimeInterval = 5) -> Bool {
         let expectation = XCTNSPredicateExpectation(predicate: predicate, object: self)

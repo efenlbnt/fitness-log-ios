@@ -189,8 +189,7 @@ final class ProgressTests: XCTestCase {
 
     private func typeNumber(_ text: String, into field: XCUIElement) {
         XCTAssertTrue(field.waitForExistence(timeout: 5))
-        field.tap()
-        XCTAssertTrue(field.waitFor(NSPredicate(format: "hasKeyboardFocus == true")))
+        XCTAssertTrue(field.tapUntilFocused())
         field.typeText(text)
         XCTAssertEqual(field.value as? String, text)
     }
@@ -225,6 +224,15 @@ final class ProgressTests: XCTestCase {
 }
 
 extension XCUIElement {
+    /// Dokunur ve klavye odağını bekler; yavaş makinede (CI) ilk dokunuş odak vermezse bir kez daha dokunur.
+    fileprivate func tapUntilFocused() -> Bool {
+        let focused = NSPredicate(format: "hasKeyboardFocus == true")
+        tap()
+        if waitFor(focused, timeout: 5) { return true }
+        tap()
+        return waitFor(focused, timeout: 5)
+    }
+
     /// `predicate` sağlanana kadar bekler.
     fileprivate func waitFor(_ predicate: NSPredicate, timeout: TimeInterval = 5) -> Bool {
         let expectation = XCTNSPredicateExpectation(predicate: predicate, object: self)
