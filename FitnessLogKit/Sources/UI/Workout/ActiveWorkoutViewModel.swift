@@ -25,6 +25,9 @@ final class ActiveWorkoutViewModel {
     private var dialog: WorkoutDialog?
     private var isPickerPresented = false
     private var message: WorkoutMessage?
+    private var celebration: RecordCelebration?
+    /// Kutlama kapatılınca gösterilecek "Antrenman kaydedildi" mesajı.
+    private var messageAfterCelebration: WorkoutMessage.Kind?
     private var nextMessageId = 0
 
     /// Sıradaki son yazma; testler bekleyebilsin diye okunabilir.
@@ -44,9 +47,12 @@ final class ActiveWorkoutViewModel {
 
     var uiState: ActiveWorkoutUiState {
         ActiveWorkoutUiState(
-            content: content, dialog: dialog, isPickerPresented: isPickerPresented, message: message)
+            content: content, dialog: dialog, isPickerPresented: isPickerPresented, message: message,
+            celebration: celebration)
     }
 
+    // Düz olay dağıtımı: karmaşıklık yalnızca case sayısından gelir; yardımcıya bölmek erişilemez `default` gerektirir.
+    // swiftlint:disable:next cyclomatic_complexity
     func onEvent(_ event: ActiveWorkoutUiEvent) {
         switch event {
         case .setTextChanged, .completeTapped, .addSetTapped, .deleteSetTapped, .removeExerciseTapped:
@@ -60,6 +66,7 @@ final class ActiveWorkoutViewModel {
         case .discardConfirmed: discard()
         case .dialogDismissed: dialog = nil
         case .messageShown(let id): message = message?.id == id ? nil : message
+        case .celebrationDismissed: dismissCelebration()
         }
     }
 
@@ -93,8 +100,12 @@ final class ActiveWorkoutViewModel {
 
     /// İlk kez görülen setleri devralır, silinenleri unutur.
     private func sync(_ active: ActiveWorkout?) {
-        // Yeni antrenman başladı: önceki antrenmanın "Antrenman kaydedildi" mesajı (ve eylemi) artık geçersiz.
-        if case .some(nil) = self.active, active != nil, case .workoutSaved? = message?.kind { message = nil }
+        // Yeni antrenman başladı: önceki antrenmanın "Antrenman kaydedildi" mesajı (ve eylemi) ile bekleyen
+        // kutlaması artık geçersiz.
+        if case .some(nil) = self.active, active != nil {
+            if case .workoutSaved? = message?.kind { message = nil }
+            clearCelebration()
+        }
         self.active = .some(active)
         let stored = active?.workout.exercises.flatMap(\.sets) ?? []
         for set in stored where sets[set.id] == nil {
@@ -183,7 +194,16 @@ final class ActiveWorkoutViewModel {
             switch try await FinishWorkout(repository: repository, clock: clock)(workoutId: workoutId) {
             case .finished:
                 self.restTimer.skip()
-                self.showMessage(.workoutSaved(workoutId: workoutId, name: workout.name))
+                // Antrenman kaydedildi; rekorlar tespit edilemezse yalnızca kutlama atlanır. Kutlama yalnız 1RM
+                // rekorunda (Android ile aynı); yoksa mesaj hemen gelir.
+                let records = (try? await DetectNewRecords(repository: repository)(workoutId: workoutId)) ?? []
+                let saved = WorkoutMessage.Kind.workoutSaved(workoutId: workoutId, name: workout.name)
+                if let celebration = RecordCelebration(workoutId: workoutId, records: records, locale: self.locale) {
+                    self.celebration = celebration
+                    self.messageAfterCelebration = saved
+                } else {
+                    self.showMessage(saved)
+                }
             case .noCompletedSets:
                 self.dialog = .noCompletedSets
             case .notFound:
@@ -192,8 +212,24 @@ final class ActiveWorkoutViewModel {
         }
     }
 
+    /// Önce kutlama, sonra "Antrenman kaydedildi" (spec §8).
+    private func dismissCelebration() {
+        celebration = nil
+        if let kind = messageAfterCelebration {
+            messageAfterCelebration = nil
+            showMessage(kind)
+        }
+    }
+
+    /// Bekleyen kutlamayı ve ardından gelecek mesajı, mesajı göstermeden düşürür.
+    private func clearCelebration() {
+        celebration = nil
+        messageAfterCelebration = nil
+    }
+
     private func discard() {
         dialog = nil
+        clearCelebration()
         guard let workoutId = current?.workout.id else { return }
         write { [repository] in
             try await DiscardWorkout(repository: repository)(workoutId: workoutId)

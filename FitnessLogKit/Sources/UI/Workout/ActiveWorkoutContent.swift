@@ -150,6 +150,8 @@ struct ActiveWorkoutContent: View {
             Text("workout.noExercises.description", bundle: .module)
         } actions: {
             addExercisesButton.buttonStyle(.borderedProminent).tint(Palette.accent)
+                // Varsayılan beyaz yazı koyu moddaki açık vurgu zemininde okunmuyor.
+                .foregroundStyle(Palette.onAccent)
             discardButton
         }
     }

@@ -104,6 +104,40 @@
         }
     }
 
+    extension PreviewWorkoutRepository {
+        /// İlerleme önizlemeleri: son 12 haftada haftada 3 antrenman, Bench Press ve Sled Push'ta yavaş artan ağırlık.
+        static var progressSample: PreviewWorkoutRepository {
+            let library = PreviewExerciseRepository().exercises
+            let today = Calendar.current.startOfDay(for: .now)
+            let workouts = (0..<36).map { index -> Workout in
+                let id = Int64(index + 1)
+                // En eskisi 83 gün önce, sonra iki-üç günde bir; saat 07:00.
+                let start = today.addingTimeInterval(TimeInterval(-(83 - index * 7 / 3) * 86_400 + 7 * 3_600))
+                let bench = 70 + Double(index) * 0.75
+                return Workout(
+                    id: id, startedAt: start, finishedAt: start.addingTimeInterval(3_600), name: "Push",
+                    exercises: [
+                        WorkoutExercise(
+                            id: id * 10, exercise: library[0], position: 0,
+                            sets: [
+                                WorkoutSet(id: id * 100, position: 0, weightKg: bench, reps: 8, completed: true),
+                                WorkoutSet(
+                                    id: id * 100 + 1, position: 1, weightKg: bench + 5, reps: 5, completed: true),
+                            ]),
+                        WorkoutExercise(
+                            id: id * 10 + 1, exercise: library[4], position: 1,
+                            sets: [
+                                WorkoutSet(
+                                    id: id * 100 + 2, position: 0, weightKg: 100 + Double(index % 6) * 10, reps: 10,
+                                    completed: true)
+                            ]),
+                    ]
+                )
+            }
+            return PreviewWorkoutRepository(finished: workouts)
+        }
+    }
+
     /// Yalnızca `#Preview`'lar için bildirim planlamayan planlayıcı.
     struct PreviewRestNotificationScheduler: RestNotificationScheduler {
         func requestAuthorizationIfNeeded() async {}

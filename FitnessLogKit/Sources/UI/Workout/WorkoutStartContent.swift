@@ -92,6 +92,8 @@ struct WorkoutStartContent: View {
             }
             .buttonStyle(.borderedProminent)
             .tint(Palette.accent)
+            // Varsayılan beyaz yazı koyu moddaki açık vurgu zemininde okunmuyor.
+            .foregroundStyle(Palette.onAccent)
             .disabled(state.isStarting)
             .padding(.top, 8)
             .accessibilityIdentifier("startWorkoutButton")

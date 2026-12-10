@@ -35,7 +35,7 @@ let package = Package(
         ),
         // Testlerde paylaşılan repository fake'leri; ürün olarak dışa açılmaz.
         .target(name: "TestSupport", dependencies: ["Domain"]),
-        .testTarget(name: "DomainTests", dependencies: ["Domain"]),
+        .testTarget(name: "DomainTests", dependencies: ["Domain", "TestSupport"]),
         .testTarget(name: "DataLayerTests", dependencies: ["DataLayer", "TestSupport"]),
         .testTarget(name: "UIModuleTests", dependencies: ["UI", "TestSupport"]),
     ]

@@ -3,8 +3,8 @@ import SwiftUI
 
 /// Antrenman sekmesi: devam eden antrenman yoksa başlat ekranı, varsa aktif antrenman ekranı. Aktif antrenman
 /// veritabanından izlenir; uygulama öldürülüp açılınca kaldığı yerden sürer. Egzersiz seçici, rutin editörüne geçiş
-/// ve mesajlar (ör. bitirince "Antrenman kaydedildi" + "Rutin olarak kaydet", başlat ekranına geçişte de görünür)
-/// burada bağlanır.
+/// ve mesajlar (ör. bitirince "Antrenman kaydedildi" + "Rutin olarak kaydet", başlat ekranına geçişte de görünür;
+/// yeni rekor varsa önce rekor kutlaması) burada bağlanır.
 struct WorkoutScreen: View {
     @State private var activeViewModel: ActiveWorkoutViewModel
     @State private var startViewModel: WorkoutStartViewModel
@@ -52,6 +52,7 @@ struct WorkoutScreen: View {
             ) {
                 activeViewModel.onEvent(.messageShown(id: $0))
             }
+            .recordCelebrationSheet(state.celebration) { activeViewModel.onEvent(.celebrationDismissed) }
             .routineNameSheet(
                 isPresented: startViewModel.uiState.saveAsRoutine != nil,
                 name: $startViewModel.routineName,

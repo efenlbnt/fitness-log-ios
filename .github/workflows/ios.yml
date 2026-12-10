@@ -115,3 +115,25 @@ jobs:
             -test-timeouts-enabled YES \
             -default-test-execution-time-allowance 300 \
             -maximum-test-execution-time-allowance 600
+
+      # Debug'a özgü kod (`#if DEBUG`, ör. örnek veri üretici) release derlemesine sızmamalı: release derlenir ve
+      # ikilide debug sembolleri aranır.
+      - name: Release build (no debug code)
+        shell: bash -euo pipefail {0}
+        run: |
+          xcodebuild build \
+            -project FitnessLog.xcodeproj \
+            -scheme FitnessLog \
+            -configuration Release \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/DerivedDataRelease \
+            CODE_SIGNING_ALLOWED=NO
+          BIN=build/DerivedDataRelease/Build/Products/Release-iphonesimulator/FitnessLog.app/FitnessLog
+          test -f "$BIN"
+          SYMBOLS=$(nm "$BIN" | xcrun swift-demangle)
+          # Pozitif kontrol: semboller okunamıyorsa (yol değişti, ikili strip'lendi) arama boşa geçmesin.
+          grep -q ProgressViewModel <<< "$SYMBOLS" || { echo "::error::Release binary symbols not readable"; exit 1; }
+          if grep -E 'SampleData|DeveloperSection' <<< "$SYMBOLS"; then
+            echo "::error::Debug code leaked into the release build"
+            exit 1
+          fi

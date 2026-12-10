@@ -15,6 +15,8 @@ Kapsam dışı ama ileride yapılabilecek fikirler. Android backlog'undan taşı
 - Geçmişte düzenlemede egzersiz ekleme ve antrenman tarih/saatini değiştirme (A)
 - BODYWEIGHT_REPS (en çok tekrar) ve DURATION (en uzun süre) egzersizleri için rekorlar ve ilerleme grafiği (A)
 - 1RM grafiğinde veri değişince animasyon (A)
+- Rekor rozetinde yeni ve önceki değer biçimlenince aynı görünüyorsa (ör. 1RM 1 ondalıkta eşit) rozeti gizleme veya daha fazla ondalık gösterme
+- Kutlamada başarı titreşimi (`sensoryFeedback(.success)`)
 - İlerleme özetinde "bugün"ün gece yarısı/hafta dönümünde yeniden hesaplanması (A)
 - Antrenmanın yapıldığı saat dilimini saklama (sağlık verisindeki offset ve seyahat için) (A)
 - CSV'de gece yarısını geçen antrenman için bitiş tarihi sütunu (A)
@@ -38,5 +40,7 @@ Kapsam dışı ama ileride yapılabilecek fikirler. Android backlog'undan taşı
 - CI'da hata durumunda `.xcresult` paketini artifact olarak yükleme (A)
 - `(parent_id, position)` unique index'i (migration ile) (A)
 - CI'a `actionlint` (A)
+- XCUITest ortak yardımcı dosyası (`waitFor`, `selectInPicker`, `typeNumber` üç test sınıfında kopya)
+- Preview örnek verisinde sabit egzersiz indeksleri yerine ada göre arama
 - Üçüncü taraf GitHub Action'larını commit SHA ile sabitleme (A)
 - Release iş akışı: tag'in main üzerinde olması şartı, aynı tag yeniden çalışınca `--clobber`, build numarası artış kontrolü (A)

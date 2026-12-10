@@ -44,6 +44,8 @@ struct RoutineCard: View {
             // Büyük kontrol boyutu sistem düğmesini en az 44 pt yüksekliğe getirir.
             .controlSize(.large)
             .tint(Palette.accent)
+            // Varsayılan beyaz yazı koyu moddaki açık vurgu zemininde okunmuyor.
+            .foregroundStyle(Palette.onAccent)
             .disabled(isStartDisabled)
             .accessibilityLabel(Text("routineCard.start.a11y \(routine.name)", bundle: .module))
             .accessibilityIdentifier("startRoutine")

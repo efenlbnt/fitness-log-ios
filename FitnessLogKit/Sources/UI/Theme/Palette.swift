@@ -14,6 +14,8 @@ import SwiftUI
 public enum Palette {
     /// Android `PrimaryLight` / `PrimaryDark`.
     public static let accent = Color(light: 0xA04100, dark: 0xFFB594)
+    /// Android `OnPrimaryLight` / `OnPrimaryDark`: `accent` zemin üzerindeki metin (her iki modda ≥ 4,5:1).
+    public static let onAccent = Color(light: 0xFFFFFF, dark: 0x561F00)
     /// Android `BackgroundLight` / `BackgroundDark`.
     public static let background = Color(light: 0xFBF8F6, dark: 0x141312)
 }

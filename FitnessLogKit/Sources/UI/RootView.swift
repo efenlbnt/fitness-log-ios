@@ -37,8 +37,8 @@ public struct RootView: View {
         case .workout: WorkoutScreen(dependencies: dependencies)
         case .exercises: ExercisesScreen(repository: dependencies.exerciseRepository)
         case .history: HistoryScreen(dependencies: dependencies)
-        case .progress: ProgressScreen()
-        case .settings: SettingsScreen()
+        case .progress: ProgressScreen(dependencies: dependencies)
+        case .settings: SettingsScreen(dependencies: dependencies)
         }
     }
 }

@@ -16,6 +16,10 @@ final class AppContainer {
     let restNotificationScheduler: any RestNotificationScheduler
     /// `UNUserNotificationCenter.delegate` zayıf tutulduğu için burada saklanır.
     private let notificationDelegate: ForegroundNotificationSuppressor?
+    #if DEBUG
+        /// Ayarlar'daki "Geliştirici" bölümü; release derlemesinde yok.
+        private let sampleData: SampleDataAdapter
+    #endif
 
     /// `-uiTesting` başlatma argümanıyla her açılışta hazır egzersizlerle yüklü bellek içi veritabanı kullanılır ve
     /// bildirim planlanmaz (izin diyaloğu XCUITest'i bloklamasın).
@@ -27,6 +31,9 @@ final class AppContainer {
             exerciseRepository = GRDBExerciseRepository(writer: database)
             workoutRepository = GRDBWorkoutRepository(writer: database)
             routineRepository = GRDBRoutineRepository(writer: database)
+            #if DEBUG
+                sampleData = SampleDataAdapter(generator: SampleDataGenerator(writer: database, clock: clock))
+            #endif
         } catch {
             // Veritabanı açılamıyor veya migration başarısız: uygulama veri olmadan çalışamaz.
             fatalError("Veritabanı açılamadı: \(error)")
@@ -44,7 +51,7 @@ final class AppContainer {
     }
 
     var dependencies: AppDependencies {
-        AppDependencies(
+        var dependencies = AppDependencies(
             clock: clock,
             exerciseRepository: exerciseRepository,
             workoutRepository: workoutRepository,
@@ -52,8 +59,27 @@ final class AppContainer {
             restTimer: restTimer,
             restNotificationScheduler: restNotificationScheduler
         )
+        #if DEBUG
+            dependencies.sampleData = sampleData
+        #endif
+        return dependencies
     }
 }
+
+#if DEBUG
+    /// UI, DataLayer'ı görmez: DataLayer'daki üreticiyi UI'nin protokolüne kompozisyon kökü bağlar.
+    private struct SampleDataAdapter: SampleDataControlling {
+        let generator: SampleDataGenerator
+
+        func generate(calendar: Calendar) async throws -> (workouts: Int, routines: Int) {
+            try await generator.generate(calendar: calendar)
+        }
+
+        func deleteAll() async throws {
+            try await generator.deleteAll()
+        }
+    }
+#endif
 
 /// UI testlerinde kullanılan, bildirim planlamayan planlayıcı.
 private struct NoopRestNotificationScheduler: RestNotificationScheduler {

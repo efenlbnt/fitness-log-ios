@@ -20,6 +20,9 @@ struct ActiveWorkoutUiState: Equatable {
     /// Gösterilecek tek seferlik mesaj; gösterilince `.messageShown(id:)` gönderilir. "Antrenman kaydedildi"
     /// zamanla kapanmaz (eylemlidir): kapatılınca, yeni mesaj gelince veya yeni antrenman başlayınca kalkar.
     var message: WorkoutMessage?
+    /// Bitirilen antrenman 1RM rekoru kırdıysa kutlaması; açıkken "Antrenman kaydedildi" mesajı bekler ve kapatılınca
+    /// (`.celebrationDismissed`) gösterilir. 1RM rekoru yoksa `nil`.
+    var celebration: RecordCelebration?
 
     /// "Rutin olarak kaydet" eyleminin antrenmanı: yalnız başlat ekranında ve "Antrenman kaydedildi" mesajı
     /// görünürken; aksi halde `nil` (eylem sunulmaz).
@@ -100,4 +103,6 @@ enum ActiveWorkoutUiEvent {
     case dialogDismissed
     /// `id`'li mesaj gösterildi; arada daha yeni bir mesaj gelmediyse mesajı temizler.
     case messageShown(id: Int)
+    /// Rekor kutlaması kapatıldı; ardından "Antrenman kaydedildi" mesajı gösterilir.
+    case celebrationDismissed
 }

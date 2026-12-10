@@ -64,6 +64,7 @@ final class StubWorkoutRepository: WorkoutRepository {
 
     let base: FakeWorkoutRepository
     private let failsWrites = Mutex(false)
+    private let failsFinishedWorkoutsRead = Mutex(false)
     private let beforeFinish: (@Sendable (FakeWorkoutRepository, Int64) async throws -> Void)?
     private let activeWorkout: (any AsyncSequence<Workout?, any Error> & Sendable)?
     private let finishedInInterval: (any AsyncSequence<[Workout], any Error> & Sendable)?
@@ -91,6 +92,11 @@ final class StubWorkoutRepository: WorkoutRepository {
         failsWrites.withLock { $0 = fails }
     }
 
+    /// Bundan sonraki `observeFinishedWorkouts()` okumaları `ReadError` fırlatsın mı (rekor tespiti hatası için).
+    func setFailsFinishedWorkoutsRead(_ fails: Bool) {
+        failsFinishedWorkoutsRead.withLock { $0 = fails }
+    }
+
     private func checkWrite() throws {
         if failsWrites.withLock({ $0 }) { throw WriteError() }
     }
@@ -100,7 +106,10 @@ final class StubWorkoutRepository: WorkoutRepository {
     }
 
     func observeFinishedWorkouts() -> any AsyncSequence<[Workout], any Error> & Sendable {
-        base.observeFinishedWorkouts()
+        guard !failsFinishedWorkoutsRead.withLock({ $0 }) else {
+            return AsyncThrowingStream<[Workout], any Error> { $0.finish(throwing: ReadError()) }
+        }
+        return base.observeFinishedWorkouts()
     }
 
     func observeWorkout(id: Int64) -> any AsyncSequence<Workout?, any Error> & Sendable {

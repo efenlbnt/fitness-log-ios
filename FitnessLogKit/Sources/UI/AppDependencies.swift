@@ -1,4 +1,5 @@
 import Domain
+import Foundation
 
 /// Kompozisyon kökünün (`AppContainer`) ekranlara verdiği bağımlılıklar.
 @MainActor
@@ -11,6 +12,11 @@ public struct AppDependencies {
     public let restTimer: RestTimer
     /// Bildirim izni ilk "Antrenman başlat"ta bunun üzerinden istenir.
     public let restNotificationScheduler: any RestNotificationScheduler
+    #if DEBUG
+        /// Yalnızca debug: Ayarlar'daki "Geliştirici" bölümünün örnek veri işlemleri; `nil` = bölüm gösterilmez.
+        /// Init dışında atanır ki mevcut kurulumlar (preview, testler) değişmesin.
+        public var sampleData: (any SampleDataControlling)?
+    #endif
 
     public init(
         clock: AppClock,
@@ -28,3 +34,15 @@ public struct AppDependencies {
         self.restNotificationScheduler = restNotificationScheduler
     }
 }
+
+#if DEBUG
+    /// Yalnızca debug: örnek veri üretimi ve tüm verilerin silinmesi (spec §8). UI, DataLayer'ı görmediği için protokol
+    /// burada; uygulamaya özgü (debug) olduğundan Domain'e konmaz. DataLayer'daki `SampleDataGenerator`'a kompozisyon
+    /// kökündeki bir adaptörle bağlanır.
+    public protocol SampleDataControlling: Sendable {
+        /// Tüm antrenman ve rutinleri silip örnek veriyi yazar; yazılan sayıları döndürür.
+        func generate(calendar: Calendar) async throws -> (workouts: Int, routines: Int)
+        /// Tüm antrenman ve rutinleri siler; egzersiz kütüphanesi değişmez.
+        func deleteAll() async throws
+    }
+#endif

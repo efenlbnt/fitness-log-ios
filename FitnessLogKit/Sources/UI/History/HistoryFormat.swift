@@ -11,11 +11,10 @@ enum HistoryFormat {
             .formatted(.units(allowed: [.hours, .minutes], width: .abbreviated).locale(locale))
     }
 
-    /// "4.250 kg" / "4,250 kg": tam sayıya yuvarlanmış (yarım yukarı), locale'e göre gruplanmış.
+    /// "4.250 kg" / "4,250 kg": sayı `DisplayNumberFormat.volume`'dan (tam sayı, yarım yukarı, locale'e göre gruplu).
     static func volume(_ volumeKg: Double, locale: Locale) -> String {
-        let rounded = Int(volumeKg.rounded())
-        return String(
-            localized: "history.volume \(rounded.formatted(.number.locale(locale)))", bundle: .module,
+        String(
+            localized: "history.volume \(DisplayNumberFormat.volume(volumeKg, locale: locale))", bundle: .module,
             locale: locale)
     }
 
