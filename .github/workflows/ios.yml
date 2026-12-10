@@ -23,7 +23,8 @@ jobs:
   build-test-lint:
     # Xcode 27.x yalnızca `xcode-27` imajında var (macos-26 imajında Xcode 26.x).
     runs-on: xcode-27
-    timeout-minutes: 45
+    # Simülatör testleri tek başına ~25 dk; derleme + ısınma ile ~45 dk.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -116,8 +117,34 @@ jobs:
             -default-test-execution-time-allowance 300 \
             -maximum-test-execution-time-allowance 600
 
-      # Debug'a özgü kod (`#if DEBUG`, ör. örnek veri üretici) release derlemesine sızmamalı: release derlenir ve
-      # ikilide debug sembolleri aranır.
+  # Debug'a özgü kod (`#if DEBUG`, ör. örnek veri üretici) release derlemesine sızmamalı: release derlenir ve ikilide
+  # debug sembolleri aranır. Ayrı iş: testlerle paralel koşar, ana işin süresini uzatmaz.
+  release-build:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          if [ ! -d "$XCODE_APP" ]; then
+            echo "::error::$XCODE_APP bulunamadı. Mevcut Xcode'lar:"
+            ls -d /Applications/Xcode*.app
+            exit 1
+          fi
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
+
+      - name: Install XcodeGen (pinned)
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o xcodegen.zip "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
+          unzip -q xcodegen.zip
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
       - name: Release build (no debug code)
         shell: bash -euo pipefail {0}
         run: |
