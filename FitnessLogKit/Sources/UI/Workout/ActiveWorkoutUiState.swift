@@ -17,8 +17,18 @@ struct ActiveWorkoutUiState: Equatable {
     var dialog: WorkoutDialog?
     /// Egzersiz seçici açık mı.
     var isPickerPresented = false
-    /// Gösterilecek tek seferlik mesaj; gösterilince `.messageShown(id:)` gönderilir.
+    /// Gösterilecek tek seferlik mesaj; gösterilince `.messageShown(id:)` gönderilir. "Antrenman kaydedildi"
+    /// zamanla kapanmaz (eylemlidir): kapatılınca, yeni mesaj gelince veya yeni antrenman başlayınca kalkar.
     var message: WorkoutMessage?
+
+    /// "Rutin olarak kaydet" eyleminin antrenmanı: yalnız başlat ekranında ve "Antrenman kaydedildi" mesajı
+    /// görünürken; aksi halde `nil` (eylem sunulmaz).
+    var saveAsRoutineOffer: (workoutId: Int64, name: String?)? {
+        guard content == .noActiveWorkout, case .workoutSaved(let workoutId, let name)? = message?.kind else {
+            return nil
+        }
+        return (workoutId, name)
+    }
 }
 
 struct ActiveWorkoutUi: Equatable {
@@ -61,7 +71,8 @@ enum WorkoutDialog: Equatable {
 /// Tek seferlik kullanıcı mesajı. Her mesaj yeni bir `id` alır; böylece art arda aynı mesaj da yeniden gösterilir.
 struct WorkoutMessage: Equatable {
     enum Kind: Equatable {
-        case workoutSaved
+        /// Antrenman bitirildi; toast "Rutin olarak kaydet" eylemini sunar (ad alanı antrenmanın adıyla açılır).
+        case workoutSaved(workoutId: Int64, name: String?)
         /// Bir yazma başarısız oldu.
         case genericError
     }

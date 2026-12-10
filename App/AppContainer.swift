@@ -48,6 +48,7 @@ final class AppContainer {
             clock: clock,
             exerciseRepository: exerciseRepository,
             workoutRepository: workoutRepository,
+            routineRepository: routineRepository,
             restTimer: restTimer,
             restNotificationScheduler: restNotificationScheduler
         )

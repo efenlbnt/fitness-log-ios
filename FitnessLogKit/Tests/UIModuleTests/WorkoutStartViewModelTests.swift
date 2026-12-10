@@ -18,12 +18,14 @@ struct WorkoutStartViewModelTests {
     init() {
         workouts = FakeWorkoutRepository(store: store)
         scheduler = AuthorizationRecordingScheduler(workouts: workouts)
-        viewModel = WorkoutStartViewModel(repository: workouts, clock: clock, notificationScheduler: scheduler)
+        viewModel = WorkoutStartViewModel(
+            workoutRepository: workouts, routineRepository: FakeRoutineRepository(store: store), clock: clock,
+            notificationScheduler: scheduler)
     }
 
     @Test func startRequestsAuthorizationOnceBeforeCreatingTheWorkout() async throws {
         viewModel.onEvent(.startTapped)
-        await viewModel.startTask?.value
+        await viewModel.lastTask?.value
 
         #expect(scheduler.requests.withLock { $0 } == 1)
         #expect(scheduler.activeWorkoutExistedAtRequest.withLock { $0 } == [false])
@@ -33,7 +35,7 @@ struct WorkoutStartViewModelTests {
     /// Fake planlayıcı izni hiç vermez (reddedilmiş gibi); antrenman yine başlar.
     @Test func workoutStartsEvenWhenAuthorizationIsDenied() async throws {
         viewModel.onEvent(.startTapped)
-        await viewModel.startTask?.value
+        await viewModel.lastTask?.value
 
         let active = try #require(try await activeWorkout())
         #expect(active.startedAt == clock.now())
@@ -44,12 +46,12 @@ struct WorkoutStartViewModelTests {
         let existingId = try await workouts.createWorkout(startedAt: clock.now().addingTimeInterval(-600), name: nil)
 
         viewModel.onEvent(.startTapped)
-        await viewModel.startTask?.value
+        await viewModel.lastTask?.value
 
         #expect(try await activeWorkout()?.id == existingId)
         // Fake id'leri sırayla verir: yeni bir antrenman oluşsaydı bu id'yi alırdı.
         #expect(try await firstValue(workouts.observeWorkout(id: existingId + 1)) == .some(nil))
-        #expect(viewModel.uiState.errorMessageId == nil)
+        #expect(viewModel.uiState.message == nil)
     }
 
     private func activeWorkout() async throws -> Workout? {

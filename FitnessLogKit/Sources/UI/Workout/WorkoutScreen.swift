@@ -2,13 +2,14 @@ import Domain
 import SwiftUI
 
 /// Antrenman sekmesi: devam eden antrenman yoksa başlat ekranı, varsa aktif antrenman ekranı. Aktif antrenman
-/// veritabanından izlenir; uygulama öldürülüp açılınca kaldığı yerden sürer. Egzersiz seçici ve mesajlar
-/// (ör. bitirince "Antrenman kaydedildi", başlat ekranına geçişte de görünür) burada bağlanır.
+/// veritabanından izlenir; uygulama öldürülüp açılınca kaldığı yerden sürer. Egzersiz seçici, rutin editörüne geçiş
+/// ve mesajlar (ör. bitirince "Antrenman kaydedildi" + "Rutin olarak kaydet", başlat ekranına geçişte de görünür)
+/// burada bağlanır.
 struct WorkoutScreen: View {
     @State private var activeViewModel: ActiveWorkoutViewModel
     @State private var startViewModel: WorkoutStartViewModel
-    private let exerciseRepository: any ExerciseRepository
-    private let clock: AppClock
+    @State private var editorRoute: RoutineEditorRoute?
+    private let dependencies: AppDependencies
 
     init(dependencies: AppDependencies) {
         _activeViewModel = State(
@@ -20,13 +21,13 @@ struct WorkoutScreen: View {
         )
         _startViewModel = State(
             initialValue: WorkoutStartViewModel(
-                repository: dependencies.workoutRepository,
+                workoutRepository: dependencies.workoutRepository,
+                routineRepository: dependencies.routineRepository,
                 clock: dependencies.clock,
                 notificationScheduler: dependencies.restNotificationScheduler
             )
         )
-        exerciseRepository = dependencies.exerciseRepository
-        clock = dependencies.clock
+        self.dependencies = dependencies
     }
 
     var body: some View {
@@ -38,14 +39,40 @@ struct WorkoutScreen: View {
                     set: { if !$0 { activeViewModel.onEvent(.pickerDismissed) } }
                 )
             ) {
-                ExercisePickerSheet(repository: exerciseRepository) {
+                ExercisePickerSheet(repository: dependencies.exerciseRepository) {
                     activeViewModel.onEvent(.exercisesPicked($0))
                 }
             }
-            .toast(state.message.map { localized($0.kind.titleKey) }, id: state.message?.id) {
+            .toast(
+                state.message.map { localized($0.kind.titleKey) },
+                id: state.message?.id,
+                // Eylemli mesaj zamanla kapanmaz (WCAG zaman sınırı); kapatma düğmesi veya kaydırma ile kapanır.
+                duration: state.message?.kind.isWorkoutSaved == true ? nil : .seconds(3),
+                action: saveAsRoutineAction(for: state)
+            ) {
                 activeViewModel.onEvent(.messageShown(id: $0))
             }
+            .routineNameSheet(
+                isPresented: startViewModel.uiState.saveAsRoutine != nil,
+                name: $startViewModel.routineName,
+                error: startViewModel.uiState.saveAsRoutine?.nameError,
+                onSave: { startViewModel.onEvent(.saveAsRoutineConfirmed) },
+                onCancel: { startViewModel.onEvent(.saveAsRoutineDismissed) }
+            )
+            .navigationDestination(item: $editorRoute) { route in
+                RoutineEditorScreen(route: route, dependencies: dependencies)
+            }
             .task { await activeViewModel.observeActiveWorkout() }
+            .task { await startViewModel.observeRoutines() }
+    }
+
+    /// "Antrenman kaydedildi" mesajındaki "Rutin olarak kaydet" eylemi; basınca mesaj kapanır, ad sheet'i açılır.
+    private func saveAsRoutineAction(for state: ActiveWorkoutUiState) -> ToastAction? {
+        guard let offer = state.saveAsRoutineOffer, let messageId = state.message?.id else { return nil }
+        return ToastAction(label: localized("workout.saveAsRoutine"), accessibilityIdentifier: "saveAsRoutine") {
+            activeViewModel.onEvent(.messageShown(id: messageId))
+            startViewModel.onEvent(.saveAsRoutineTapped(workoutId: offer.workoutId, name: offer.name))
+        }
     }
 
     @ViewBuilder
@@ -57,13 +84,17 @@ struct WorkoutScreen: View {
                 .navigationTitle(AppTab.workout.title)
                 .accessibilityIdentifier("workoutScreen")
         case .noActiveWorkout:
-            WorkoutStartContent(state: startViewModel.uiState, onEvent: startViewModel.onEvent)
+            WorkoutStartContent(
+                state: startViewModel.uiState,
+                onEvent: startViewModel.onEvent,
+                onOpenEditor: { editorRoute = RoutineEditorRoute(routineId: $0) }
+            )
         case .active(let workout):
             ActiveWorkoutContent(
                 workout: workout,
                 inputs: activeViewModel.inputs,
                 dialog: state.dialog,
-                clock: clock,
+                clock: dependencies.clock,
                 onEvent: activeViewModel.onEvent
             )
         }
@@ -71,6 +102,10 @@ struct WorkoutScreen: View {
 }
 
 extension WorkoutMessage.Kind {
+    fileprivate var isWorkoutSaved: Bool {
+        if case .workoutSaved = self { true } else { false }
+    }
+
     /// String Catalog anahtarı.
     fileprivate var titleKey: String {
         switch self {

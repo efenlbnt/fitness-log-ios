@@ -30,9 +30,10 @@ struct ActiveWorkoutViewModelTests {
         try await eventually { viewModel.uiState.content == .noActiveWorkout }
 
         let start = WorkoutStartViewModel(
-            repository: workouts, clock: clock, notificationScheduler: NoopRestNotificationScheduler())
+            workoutRepository: workouts, routineRepository: FakeRoutineRepository(store: store), clock: clock,
+            notificationScheduler: NoopRestNotificationScheduler())
         start.onEvent(.startTapped)
-        await start.startTask?.value
+        await start.lastTask?.value
 
         try await eventually { activeWorkout != nil }
         #expect(activeWorkout?.startedAt == clock.now())
@@ -71,6 +72,7 @@ struct ActiveWorkoutViewModelTests {
         viewModel.onEvent(.setTextChanged(setId: setId, field: .reps, text: "5"))
         viewModel.onEvent(.completeTapped(setId: setId))
         try await eventually { activeWorkout?.exercises.first?.sets.count == 2 }
+        let workoutId = try #require(activeWorkout?.workoutId)
 
         viewModel.onEvent(.finishTapped)
         #expect(viewModel.uiState.dialog == .confirmFinish(incompleteSetCount: 1))
@@ -78,8 +80,28 @@ struct ActiveWorkoutViewModelTests {
         await viewModel.lastWrite?.value
 
         try await eventually { viewModel.uiState.content == .noActiveWorkout }
-        #expect(viewModel.uiState.message?.kind == .workoutSaved)
+        #expect(viewModel.uiState.message?.kind == .workoutSaved(workoutId: workoutId, name: nil))
+        #expect(viewModel.uiState.saveAsRoutineOffer?.workoutId == workoutId)
         #expect(restTimer.state == nil)
+
+        // Yeni antrenman başlayınca "Antrenman kaydedildi" (ve eylemi) kalkar.
+        _ = try await StartWorkout(repository: workouts, clock: clock)()
+        try await eventually { activeWorkout != nil }
+        #expect(viewModel.uiState.message == nil)
+        #expect(viewModel.uiState.saveAsRoutineOffer == nil)
+    }
+
+    /// "Rutin olarak kaydet" yalnız başlat ekranında sunulur.
+    @Test func saveAsRoutineIsOfferedOnlyOnTheStartScreen() {
+        let message = WorkoutMessage(kind: .workoutSaved(workoutId: 7, name: "Push"), id: 0)
+        let onStart = ActiveWorkoutUiState(content: .noActiveWorkout, message: message)
+        #expect(onStart.saveAsRoutineOffer?.workoutId == 7)
+        #expect(onStart.saveAsRoutineOffer?.name == "Push")
+        #expect(ActiveWorkoutUiState(content: .loading, message: message).saveAsRoutineOffer == nil)
+        let active = ActiveWorkoutUi(workoutId: 8, name: nil, startedAt: clock.now(), exercises: [])
+        #expect(ActiveWorkoutUiState(content: .active(active), message: message).saveAsRoutineOffer == nil)
+        let error = WorkoutMessage(kind: .genericError, id: 1)
+        #expect(ActiveWorkoutUiState(content: .noActiveWorkout, message: error).saveAsRoutineOffer == nil)
     }
 
     @Test(arguments: [

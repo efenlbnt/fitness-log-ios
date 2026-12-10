@@ -93,6 +93,8 @@ final class ActiveWorkoutViewModel {
 
     /// İlk kez görülen setleri devralır, silinenleri unutur.
     private func sync(_ active: ActiveWorkout?) {
+        // Yeni antrenman başladı: önceki antrenmanın "Antrenman kaydedildi" mesajı (ve eylemi) artık geçersiz.
+        if case .some(nil) = self.active, active != nil, case .workoutSaved? = message?.kind { message = nil }
         self.active = .some(active)
         let stored = active?.workout.exercises.flatMap(\.sets) ?? []
         for set in stored where sets[set.id] == nil {
@@ -175,12 +177,13 @@ final class ActiveWorkoutViewModel {
 
     private func finish() {
         dialog = nil
-        guard let workoutId = current?.workout.id else { return }
+        guard let workout = current?.workout else { return }
+        let workoutId = workout.id
         write { [repository, clock] in
             switch try await FinishWorkout(repository: repository, clock: clock)(workoutId: workoutId) {
             case .finished:
                 self.restTimer.skip()
-                self.showMessage(.workoutSaved)
+                self.showMessage(.workoutSaved(workoutId: workoutId, name: workout.name))
             case .noCompletedSets:
                 self.dialog = .noCompletedSets
             case .notFound:

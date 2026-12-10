@@ -110,6 +110,11 @@ final class StubWorkoutRepository: WorkoutRepository {
         return try await base.createWorkout(startedAt: startedAt, name: name)
     }
 
+    func createWorkoutFromRoutine(routineId: Int64, startedAt: Date) async throws -> Int64? {
+        try checkWrite()
+        return try await base.createWorkoutFromRoutine(routineId: routineId, startedAt: startedAt)
+    }
+
     func finishWorkout(id: Int64, finishedAt: Date) async throws {
         try checkWrite()
         try await base.finishWorkout(id: id, finishedAt: finishedAt)

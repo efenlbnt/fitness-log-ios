@@ -40,6 +40,38 @@ public final class FakeWorkoutRepository: WorkoutRepository {
         }
     }
 
+    public func createWorkoutFromRoutine(routineId: Int64, startedAt: Date) async throws -> Int64? {
+        try store.write { tables in
+            guard let routine = tables.routines.row(routineId) else { return nil }
+            let routineExercises = tables.routineExercises.rows
+                .filter { $0.routineId == routineId }
+                .sorted { ($0.position, $0.id) < ($1.position, $1.id) }
+            let workoutId = tables.workouts.insert {
+                WorkoutRow(id: $0, startedAt: startedAt.roundedToMillisecond, name: routine.name)
+            }
+            for (position, routineExercise) in routineExercises.enumerated() {
+                let workoutExerciseId = tables.workoutExercises.insert {
+                    WorkoutExerciseRow(
+                        id: $0,
+                        workoutId: workoutId,
+                        exerciseId: routineExercise.exerciseId,
+                        position: position,
+                        targetReps: routineExercise.targetReps,
+                        restSec: routineExercise.restSec
+                    )
+                }
+                for setPosition in stride(from: 0, to: routineExercise.targetSets, by: 1) {
+                    _ = tables.sets.insert { id in
+                        SetRow(
+                            workoutExerciseId: workoutExerciseId, workoutSet: WorkoutSet(id: id, position: setPosition)
+                        )
+                    }
+                }
+            }
+            return workoutId
+        }
+    }
+
     public func finishWorkout(id: Int64, finishedAt: Date) async throws {
         try store.write { tables in
             tables.workouts.update(id) { $0.finishedAt = finishedAt.roundedToMillisecond }

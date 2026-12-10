@@ -24,6 +24,8 @@
 
         func createWorkout(startedAt: Date, name: String?) async throws -> Int64 { 0 }
 
+        func createWorkoutFromRoutine(routineId: Int64, startedAt: Date) async throws -> Int64? { nil }
+
         func finishWorkout(id: Int64, finishedAt: Date) async throws {}
 
         func finishWorkoutKeepingCompletedSets(id: Int64, finishedAt: Date) async throws -> FinishWorkoutResult {
@@ -60,6 +62,7 @@
                 clock: .system,
                 exerciseRepository: PreviewExerciseRepository(),
                 workoutRepository: PreviewWorkoutRepository(),
+                routineRepository: PreviewRoutineRepository(),
                 restTimer: RestTimer(clock: .system, scheduler: PreviewRestNotificationScheduler()),
                 restNotificationScheduler: PreviewRestNotificationScheduler()
             )

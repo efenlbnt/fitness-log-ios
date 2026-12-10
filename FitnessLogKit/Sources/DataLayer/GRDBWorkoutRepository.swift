@@ -277,3 +277,41 @@ public struct GRDBWorkoutRepository: WorkoutRepository {
         }
     }
 }
+
+// Rutinden başlatma ayrı extension'da: struct gövdesi `type_body_length` sınırını aşmasın.
+extension GRDBWorkoutRepository {
+    public func createWorkoutFromRoutine(routineId: Int64, startedAt: Date) async throws -> Int64? {
+        try await writer.write { db in
+            guard let routine = try RoutineRecord.fetchOne(db, key: routineId) else { return nil }
+            let routineExercises =
+                try RoutineExerciseRecord
+                .filter(Column("routine_id") == routineId)
+                .order(Column("position"), Column("id"))
+                .fetchAll(db)
+            var workout = WorkoutRecord(startedAt: startedAt, name: routine.name)
+            try workout.insert(db)
+            let workoutId = workout.id ?? 0
+            for (position, routineExercise) in routineExercises.enumerated() {
+                var workoutExercise = WorkoutExerciseRecord(
+                    id: nil,
+                    workoutId: workoutId,
+                    exerciseId: routineExercise.exerciseId,
+                    position: position,
+                    targetReps: routineExercise.targetReps,
+                    restSec: routineExercise.restSec
+                )
+                try workoutExercise.insert(db)
+                // `target_sets` kolonunda CHECK yok; `stride` ≤ 0 değerde boş kalır (`0..<n` tuzağa düşerdi).
+                for setPosition in stride(from: 0, to: routineExercise.targetSets, by: 1) {
+                    var set = WorkoutSetRecord(
+                        WorkoutSet(position: setPosition),
+                        workoutExerciseId: workoutExercise.id ?? 0,
+                        position: setPosition
+                    )
+                    try set.insert(db)
+                }
+            }
+            return workoutId
+        }
+    }
+}

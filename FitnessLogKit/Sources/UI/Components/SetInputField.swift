@@ -15,6 +15,8 @@ struct SetInputField: View {
     let placeholder: String?
     let isError: Bool
     let label: Text
+    /// Hatalıyken VoiceOver ipucu.
+    let errorHint: Text
     let onChange: (String) -> Void
 
     @State private var draft: String
@@ -26,6 +28,7 @@ struct SetInputField: View {
         placeholder: String?,
         isError: Bool,
         label: Text,
+        errorHint: Text = Text("set.field.required", bundle: .module),
         onChange: @escaping (String) -> Void
     ) {
         self.field = field
@@ -33,6 +36,7 @@ struct SetInputField: View {
         self.placeholder = placeholder
         self.isError = isError
         self.label = label
+        self.errorHint = errorHint
         self.onChange = onChange
         _draft = State(initialValue: text)
     }
@@ -53,7 +57,7 @@ struct SetInputField: View {
                     RoundedRectangle(cornerRadius: 8).strokeBorder(.red, lineWidth: 1)
                 }
             }
-            .accessibilityHint(isError ? Text("set.field.required", bundle: .module) : Text(verbatim: ""))
+            .accessibilityHint(isError ? errorHint : Text(verbatim: ""))
             .focused($isFocused)
             .toolbar {
                 // Sayı klavyesinde "return" yok; her alan kendi öğesini yalnız odaktayken gösterir.

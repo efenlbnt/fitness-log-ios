@@ -36,6 +36,16 @@ public protocol WorkoutRepository: Sendable {
     /// `startedAt` anında başlayan, verilen `name`'li boş, devam eden bir antrenman oluşturur ve id'sini döndürür.
     func createWorkout(startedAt: Date, name: String?) async throws -> Int64
 
+    /// Tek transaction'da `routineId`'li rutinden `startedAt` anında başlayan devam eden bir antrenman oluşturur ve
+    /// id'sini döndürür (spec §6 "Rutinden başlat"):
+    /// - Antrenmanın `name`'i rutinin adıdır; antrenman rutine bağlı tutulmaz (yalnızca kopyalanır).
+    /// - Rutinin her egzersizi, rutindeki sırayla (`position` artan, eşitlikte `id` artan) `position` 0, 1, 2…
+    ///   olan bir antrenman egzersizi olur; `targetReps` ve `restSec` aynen kopyalanır.
+    /// - Her antrenman egzersizine `targetSets` kadar boş set açılır (`position` 0, 1, 2…, tüm değerler `nil`,
+    ///   tamamlanmamış).
+    /// - Rutin yoksa hiçbir şey yazmaz ve `nil` döner. Devam eden başka antrenman olup olmadığına bakmaz.
+    func createWorkoutFromRoutine(routineId: Int64, startedAt: Date) async throws -> Int64?
+
     /// `id`'li antrenmanın `finishedAt` değerini yazar; yoksa no-op.
     func finishWorkout(id: Int64, finishedAt: Date) async throws
 
