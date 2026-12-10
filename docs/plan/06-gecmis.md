@@ -23,7 +23,7 @@ Gruplar sırayla yürür (A → B → C). Aynı gruptaki görevler paralel ajanl
 - [x] Silinen antrenman Geçmiş ekranındayken geri alınabiliyor; ekrandan ayrılınca silme kalıcı
 - [x] Hacim = Σ(ağırlık × tekrar), sadece tamamlanan setler; hacim 0 → listede gizli, detayda "—"
 - [x] Ekran görüntüleri `docs/media/06-*.png`
-- [ ] Lint, test ve build yeşil (yerelde ve CI'da)
+- [x] Lint, test ve build yeşil (yerelde ve CI'da)
 - [x] `docs/PROGRESS.md` güncellendi
 
 ## Şefe notlar
