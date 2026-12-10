@@ -25,7 +25,7 @@ Gruplar sırayla yürür (A → B → C). Aynı gruptaki görevler paralel ajanl
 - [x] Sıralama kalıcı
 - [x] Önceki şema sürümünden migration testi geçiyor
 - [x] Ekran görüntüleri `docs/media/05-*.png`
-- [ ] Lint, test ve build yeşil (yerelde ve CI'da)
+- [x] Lint, test ve build yeşil (yerelde ve CI'da)
 - [x] `docs/PROGRESS.md` güncellendi
 
 ## Şefe notlar

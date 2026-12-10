@@ -8,7 +8,7 @@ Durumlar: ⏳ Bekliyor · 🚧 Devam ediyor · ✅ Tamamlandı · ⏸️ Ertelen
 | 02 | Domain modeli ve veritabanı | ✅ Tamamlandı | 2026-12-08 | Yerelde ve CI'da (9 dk 44 sn) lint + 47 test yeşil |
 | 03 | Egzersiz kütüphanesi | ✅ Tamamlandı | 2026-12-09 | Yerelde ve CI'da (11 dk 40 sn) lint + 84 test yeşil |
 | 04 | Aktif antrenman kaydı akışı | ✅ Tamamlandı | 2026-12-10 | Yerelde ve CI'da lint + 185 test yeşil (ısınma adımıyla) |
-| 05 | Rutinler (antrenman şablonları) | 🚧 Devam ediyor | 2026-12-10 | Yerelde lint + 242 test yeşil; CI bekleniyor |
+| 05 | Rutinler (antrenman şablonları) | ✅ Tamamlandı | 2026-12-10 | Yerelde ve CI'da (28 dk) lint + 242 test yeşil |
 | 06 | Antrenman geçmişi ve detay | ⏳ Bekliyor | | |
 | 07 | İlerleme grafikleri ve kişisel rekorlar | ⏳ Bekliyor | | |
 | 08 | HealthKit entegrasyonu | ⏳ Bekliyor | | |
@@ -53,4 +53,5 @@ Yok (2026-12-06'da kullanıcı önerilen seçenekleri onayladı; aşağıda).
 2026-12-09 — Adım 04 yerelde tamamlandı: 6 use case (Start/ObserveActive/AddExercises/CompleteSet/Finish/Discard), ipucu kuralı, girdi ayrıştırma, `RestTimerState`; GRDB'de önceki setler (tek SQL, pencere fonksiyonu), atomik bitirme ve çoklu ekleme; başlat + aktif antrenman ekranları, çoklu seçimli egzersiz seçici (`UI/ExercisePicker`), ortak `SetRow`/`SetInputField`; dinlenme banner'ı (±15, atla, sıfırda titreşim); arka plan bildirimi + izin; XCUITest (başlat → egzersiz ekle → set → bitir). Temiz build: lint 0, simülatörde 185 test yeşil; `docs/media/04-*.png` (6) ve README güncel. Code review: kritik yok; önemli 5 (CI `restore-keys`, sayı klavyesinde "Bitti" yok, gereksiz `pendingEchoes`, opsiyonel scheduler, tekrarlanan no-op scheduler'lar) ve küçüklerin çoğu düzeltildi. Entegrasyonda banner'ın nav bar'ı örtmesi ve test fake'indeki kilitlenme giderildi.
 2026-12-10 — Commit `a59c1b8` + CI düzeltmeleri (`89b4add`, `0391903`); CI yeşil (23 dk; build 12 dk, ısınma 54 sn, UI testleri ilk denemede).
 2026-12-10 — Adım 05 yerelde tamamlandı: `RoutineLimits`/`RoutineName`, `SaveRoutine`, `SaveWorkoutAsRoutine`, `StartWorkoutFromRoutine`; GRDB + fake `createWorkoutFromRoutine` (6 sözleşme testi); başlat ekranında rutin kartları, rutin editörü (sürükle-bırak + VoiceOver taşı eylemleri, set Stepper'ı, tekrar/dinlenme, kaydedilmemiş değişiklik onayı), eylemli toast + tek ad sheet'i ile "rutin olarak kaydet"; 3 yeni XCUITest. Temiz build: lint 0, paket testleri 235, simülatörde 242 test yeşil; `docs/media/05-*.png` (4) ve README güncel. Code review: kritik yok; önemli 3 (toast'un yeni antrenmana taşınması ve geç gelen mesaj, eylemli toast'ta zaman sınırı, UI testinde beklemesiz sayımlar) ve küçüklerin çoğu (ekleme sürerken kaydet/kapat, okuma hatasının "rutin yok" görünmesi, taşı eylemlerinin yeri, 44 pt düğme, dosya adları, gereksiz kırpma, yarış notu) düzeltildi.
-Sıradaki: commit + CI, ardından Adım 06 — Antrenman geçmişi ve detay (`docs/plan/06-gecmis.md`).
+2026-12-10 — Commit `70a97ab` push edildi; CI yeşil (28 dk; build 13 dk, UI testleri 10 dk, ilk denemede).
+Sıradaki: Adım 06 — Antrenman geçmişi ve detay (`docs/plan/06-gecmis.md`).
