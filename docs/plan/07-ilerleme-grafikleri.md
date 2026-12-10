@@ -27,7 +27,7 @@ Gruplar sırayla yürür (A → B → C). Aynı gruptaki görevler paralel ajanl
 - [x] Grafikler boş veri ile çökmüyor ve anlamlı boş durum gösteriyor
 - [x] Rekor tespiti testlerle doğrulanmış (kayan nokta eşitliği dahil)
 - [x] Ekran görüntüsü/GIF `docs/media/07-*` altında (örnek veriyle)
-- [ ] Lint, test ve build yeşil (yerelde ve CI'da)
+- [x] Lint, test ve build yeşil (yerelde ve CI'da)
 - [x] `docs/PROGRESS.md` güncellendi
 
 ## Şefe notlar
