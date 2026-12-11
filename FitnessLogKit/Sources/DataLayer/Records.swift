@@ -82,3 +82,13 @@ struct RoutineExerciseRecord: TableRowRecord {
     var targetReps: Int?
     var restSec: Int?
 }
+
+/// Sağlık senkron kuyruğunun satırı; birincil anahtar `workout_id` (otomatik id yok).
+struct HealthSyncQueueRecord: Codable, FetchableRecord, PersistableRecord {
+    static let databaseTableName = "health_sync_queue"
+    static var databaseColumnDecodingStrategy: DatabaseColumnDecodingStrategy { .convertFromSnakeCase }
+    static var databaseColumnEncodingStrategy: DatabaseColumnEncodingStrategy { .convertToSnakeCase }
+
+    var workoutId: Int64
+    var version: Int64
+}

@@ -15,24 +15,30 @@ struct Repositories {
     let exercises: any ExerciseRepository
     let workouts: any WorkoutRepository
     let routines: any RoutineRepository
+    /// Antrenman deposunun kuyruğa eklemesini okumak için; anahtar testleri ayrı (`GRDBHealthSyncRepositoryTests`).
+    let healthSync: any HealthSyncRepository
 }
 
 /// Boş bir veritabanı (fake'te paylaşılan `InMemoryStore`, GRDB'de bellek içi veritabanı) üzerinde repository seti.
-func makeRepositories(_ kind: RepositoryKind) throws -> Repositories {
+/// Sağlık senkron kuyruğu version'ları `clock` ile hesaplanır.
+func makeRepositories(_ kind: RepositoryKind, clock: AppClock = .fixed(TestDates.late)) throws -> Repositories {
     switch kind {
     case .fake:
         let store = InMemoryStore()
         return Repositories(
             exercises: FakeExerciseRepository(store: store),
-            workouts: FakeWorkoutRepository(store: store),
-            routines: FakeRoutineRepository(store: store)
+            workouts: FakeWorkoutRepository(store: store, clock: clock),
+            routines: FakeRoutineRepository(store: store),
+            healthSync: FakeHealthSyncRepository(store: store, clock: clock)
         )
     case .grdb:
         let writer = try makeEmptyGRDBDatabase()
         return Repositories(
             exercises: GRDBExerciseRepository(writer: writer),
-            workouts: GRDBWorkoutRepository(writer: writer),
-            routines: GRDBRoutineRepository(writer: writer)
+            workouts: GRDBWorkoutRepository(writer: writer, clock: clock),
+            routines: GRDBRoutineRepository(writer: writer),
+            // Anahtar bu testlerde yazılmaz; `.standard`'a dokunulmaz.
+            healthSync: GRDBHealthSyncRepository(writer: writer, defaults: .standard, clock: clock)
         )
     }
 }

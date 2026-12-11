@@ -2,12 +2,15 @@ import Domain
 import Foundation
 
 /// `WorkoutRepository`'nin bellek içi fake'i; sözleşme protokolün doc-comment'indedir. Egzersizleri çözümlemek
-/// için `FakeExerciseRepository` ile aynı `InMemoryStore`'u almalıdır.
+/// için `FakeExerciseRepository` ile aynı `InMemoryStore`'u almalıdır. Sağlık senkron kuyruğu da bu store'dadır;
+/// kuyruğa ekleme version'ı `clock` ile hesaplanır.
 public final class FakeWorkoutRepository: WorkoutRepository {
     private let store: InMemoryStore
+    private let clock: AppClock
 
-    public init(store: InMemoryStore) {
+    public init(store: InMemoryStore, clock: AppClock = .system) {
         self.store = store
+        self.clock = clock
     }
 
     public func observeActiveWorkout() -> any AsyncSequence<Workout?, any Error> & Sendable {
@@ -73,8 +76,11 @@ public final class FakeWorkoutRepository: WorkoutRepository {
     }
 
     public func finishWorkout(id: Int64, finishedAt: Date) async throws {
+        let now = clock.now()
         try store.write { tables in
+            guard tables.workouts.row(id) != nil else { return }
             tables.workouts.update(id) { $0.finishedAt = finishedAt.roundedToMillisecond }
+            tables.enqueueHealthSync(workoutId: id, now: now)
         }
     }
 
@@ -103,7 +109,8 @@ public final class FakeWorkoutRepository: WorkoutRepository {
     }
 
     public func finishWorkoutKeepingCompletedSets(id: Int64, finishedAt: Date) async throws -> FinishWorkoutResult {
-        try store.write { tables in
+        let now = clock.now()
+        return try store.write { tables in
             guard tables.workouts.row(id) != nil else { return .notFound }
             let exerciseIds = Set(tables.workoutExercises.rows.filter { $0.workoutId == id }.map(\.id))
             let keptExerciseIds = Set(
@@ -115,16 +122,22 @@ public final class FakeWorkoutRepository: WorkoutRepository {
             tables.sets.removeAll { exerciseIds.contains($0.workoutExerciseId) && !$0.workoutSet.completed }
             tables.workoutExercises.removeAll { exerciseIds.contains($0.id) && !keptExerciseIds.contains($0.id) }
             tables.workouts.update(id) { $0.finishedAt = finishedAt.roundedToMillisecond }
+            tables.enqueueHealthSync(workoutId: id, now: now)
             return .finished
         }
     }
 
     public func deleteWorkout(id: Int64) async throws {
+        let now = clock.now()
         try store.write { tables in
+            let wasFinished = tables.workouts.row(id)?.finishedAt != nil
             let exerciseIds = Set(tables.workoutExercises.rows.filter { $0.workoutId == id }.map(\.id))
             tables.sets.removeAll { exerciseIds.contains($0.workoutExerciseId) }
             tables.workoutExercises.removeAll { $0.workoutId == id }
             tables.workouts.removeAll { $0.id == id }
+            if wasFinished {
+                tables.enqueueHealthSync(workoutId: id, now: now)
+            }
         }
     }
 
@@ -215,6 +228,7 @@ extension FakeWorkoutRepository {
     }
 
     public func restoreWorkout(_ workout: Workout) async throws {
+        let now = clock.now()
         try store.write { tables in
             let setIds = workout.exercises.flatMap { $0.sets.map(\.id) }
             guard tables.workouts.row(workout.id) == nil,
@@ -248,10 +262,14 @@ extension FakeWorkoutRepository {
                     tables.sets.insert(restoring: SetRow(workoutExerciseId: item.id, workoutSet: set))
                 }
             }
+            if workout.finishedAt != nil {
+                tables.enqueueHealthSync(workoutId: workout.id, now: now)
+            }
         }
     }
 
     public func saveEditedWorkout(_ workout: Workout) async throws {
+        let now = clock.now()
         try store.write { tables in
             guard tables.workouts.row(workout.id) != nil else { return }
             let existingIds = Set(tables.workoutExercises.rows.filter { $0.workoutId == workout.id }.map(\.id))
@@ -282,6 +300,7 @@ extension FakeWorkoutRepository {
                     }
                 }
             }
+            tables.enqueueHealthSync(workoutId: workout.id, now: now)
         }
     }
 }

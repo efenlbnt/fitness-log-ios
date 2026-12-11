@@ -54,6 +54,11 @@ public final class InMemoryStore: Sendable {
         state.withLock { $0.observers.count }
     }
 
+    /// Tabloların güncel hâlini okur; gözlemcileri uyarmaz.
+    func read<T>(_ body: (Tables) -> T) -> T {
+        state.withLock { body($0.tables) }
+    }
+
     /// `body`'yi tablaların bir kopyasında çalıştırır; hata fırlatmazsa kopyayı yazar ve gözlemcileri uyarır.
     func write<T: Sendable>(_ body: (inout Tables) throws -> T) throws -> T {
         try state.withLock { state in
@@ -157,6 +162,18 @@ struct Tables: Sendable {
     var sets = Table<SetRow>()
     var routines = Table<RoutineRow>()
     var routineExercises = Table<RoutineExerciseRow>()
+    /// Gerçekte ayrı depoda (ayarlar); fake'te kolaylık için burada.
+    var healthSyncEnabled = false
+    var healthSyncQueue: [PendingHealthSync] = []
+
+    /// Antrenmanı sağlık senkron kuyruğuna ekler veya (kuyruktaysa) yeni version verir (`FakeWorkoutRepository`).
+    mutating func enqueueHealthSync(workoutId: Int64, now: Date) {
+        let current = healthSyncQueue.first { $0.workoutId == workoutId }?.version
+        healthSyncQueue.removeAll { $0.workoutId == workoutId }
+        healthSyncQueue.append(
+            PendingHealthSync(workoutId: workoutId, version: PendingHealthSync.nextVersion(after: current, now: now))
+        )
+    }
 }
 
 extension String {

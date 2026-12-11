@@ -12,6 +12,9 @@ public struct AppDependencies {
     public let restTimer: RestTimer
     /// Bildirim izni ilk "Antrenman başlat"ta bunun üzerinden istenir.
     public let restNotificationScheduler: any RestNotificationScheduler
+    /// Ayarlar'daki sağlık bölümü bu ikisiyle çalışır; biri `nil` ise bölüm gösterilmez (preview, testler).
+    public let healthGateway: (any HealthGateway)?
+    public let healthSync: (any HealthSyncRepository)?
     #if DEBUG
         /// Yalnızca debug: Ayarlar'daki "Geliştirici" bölümünün örnek veri işlemleri; `nil` = bölüm gösterilmez.
         /// Init dışında atanır ki mevcut kurulumlar (preview, testler) değişmesin.
@@ -24,7 +27,9 @@ public struct AppDependencies {
         workoutRepository: any WorkoutRepository,
         routineRepository: any RoutineRepository,
         restTimer: RestTimer,
-        restNotificationScheduler: any RestNotificationScheduler
+        restNotificationScheduler: any RestNotificationScheduler,
+        healthGateway: (any HealthGateway)? = nil,
+        healthSync: (any HealthSyncRepository)? = nil
     ) {
         self.clock = clock
         self.exerciseRepository = exerciseRepository
@@ -32,6 +37,8 @@ public struct AppDependencies {
         self.routineRepository = routineRepository
         self.restTimer = restTimer
         self.restNotificationScheduler = restNotificationScheduler
+        self.healthGateway = healthGateway
+        self.healthSync = healthSync
     }
 }
 

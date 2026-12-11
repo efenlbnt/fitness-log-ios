@@ -16,21 +16,23 @@
         }
 
         /// Tüm antrenmanları (devam eden dahil; egzersiz ve setleri `CASCADE` ile) ve rutinleri siler. Egzersiz
-        /// kütüphanesine dokunmaz. Dinlenme sayacını durdurmak çağıranın işidir.
+        /// kütüphanesine dokunmaz. Dinlenme sayacını durdurmak çağıranın işidir. Android'deki gibi silinen bitmiş
+        /// antrenmanlar sağlık senkron kuyruğuna girer (sağlık kayıtları da silinsin); kuyruk temizlenmez.
         public func deleteAll() async throws {
-            try await writer.write { db in try Self.deleteAll(db) }
+            let now = clock.now()
+            try await writer.write { db in try Self.deleteAll(db, now: now) }
         }
 
         /// Tek transaction'da `deleteAll()` yapar, sonra Push / Pull / Legs rutinlerini ve son 12 haftanın geçmiş
         /// günlerine (bkz. `daysPerWeek`) rutinler sırayla dönen bitmiş antrenmanları yazar. Hazır egzersizler
         /// İngilizce adlarıyla bulunur; olmayan (veya arşivlenmiş) atlanır. Bugüne antrenman yazılmaz ve son
         /// `noDipDays` gün hafif gün olmaz (grafikler yükselişle biter). Haftalar `calendar`'ın hafta başlangıcına
-        /// göredir.
+        /// göredir. Android'deki gibi yazılan antrenmanlar sağlık senkron kuyruğuna girer.
         @discardableResult
         public func generate(calendar: Calendar) async throws -> (workouts: Int, routines: Int) {
             let now = clock.now()
             return try await writer.write { db in
-                try Self.deleteAll(db)
+                try Self.deleteAll(db, now: now)
                 let builtIn = try Dictionary(
                     ExerciseRecord
                         .filter(Column("is_custom") == false && Column("is_archived") == false)
@@ -61,14 +63,19 @@
                         allowDip: days(from: date, to: today, calendar: calendar) > noDipDays,
                         startedAt: startTime(on: date, calendar: calendar, random: &random)
                     )
-                    try insertWorkout(routines[index % routines.count], on: day, random: &random, db)
+                    let workoutId = try insertWorkout(routines[index % routines.count], on: day, random: &random, db)
+                    try HealthSyncQueue.enqueue(db, workoutId: workoutId, now: now)
                 }
                 return (dates.count, routines.count)
             }
         }
 
-        private static func deleteAll(_ db: Database) throws {
+        private static func deleteAll(_ db: Database, now: Date) throws {
+            let finishedIds = try Int64.fetchAll(db, sql: "SELECT id FROM workout WHERE finished_at IS NOT NULL")
             try WorkoutRecord.deleteAll(db)
+            for id in finishedIds {
+                try HealthSyncQueue.enqueue(db, workoutId: id, now: now)
+            }
             try RoutineRecord.deleteAll(db)
         }
     }
@@ -176,12 +183,13 @@
         }
     }
 
+    /// Bitmiş antrenmanı egzersiz ve setleriyle yazar, id'sini döndürür.
     private func insertWorkout(
         _ routine: ResolvedRoutine,
         on day: WorkoutDay,
         random: inout SeededRandom,
         _ db: Database
-    ) throws {
+    ) throws -> Int64 {
         let startedAt = day.startedAt
         let minutes = minDurationMinutes + random.int(below: maxDurationMinutes - minDurationMinutes + 1)
         var workout = WorkoutRecord(
@@ -192,10 +200,11 @@
             note: nil
         )
         try workout.insert(db)
+        let workoutId = try requireId(workout.id)
         for (position, item) in routine.exercises.enumerated() {
             var exercise = WorkoutExerciseRecord(
                 id: nil,
-                workoutId: try requireId(workout.id),
+                workoutId: workoutId,
                 exerciseId: try requireId(item.record.id),
                 position: position,
                 targetReps: item.plan.targetReps,
@@ -208,6 +217,7 @@
                 try set.insert(db)
             }
         }
+        return workoutId
     }
 
     private func requireId(_ id: Int64?) throws -> Int64 {

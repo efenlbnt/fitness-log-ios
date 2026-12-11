@@ -5,13 +5,15 @@ import GRDB
 /// `WorkoutRepository`'nin GRDB implementasyonu. Sözleşme protokolün doc-comment'indedir.
 ///
 /// Ekleme metotlarında olmayan ebeveyn veya egzersiz, yabancı anahtar ihlaliyle hata fırlatır ve transaction
-/// geri alınır.
+/// geri alınır. Sağlık senkron kuyruğuna ekleme `HealthSyncQueue` ile, `clock`'un o anki zamanıyla yapılır.
 public struct GRDBWorkoutRepository: WorkoutRepository {
     // `internal`: geçmiş metotları ayrı dosyadaki extension'da (`GRDBWorkoutRepository+History.swift`).
     let writer: any DatabaseWriter
+    let clock: AppClock
 
-    public init(writer: any DatabaseWriter) {
+    public init(writer: any DatabaseWriter, clock: AppClock) {
         self.writer = writer
+        self.clock = clock
     }
 
     public func observeActiveWorkout() -> any AsyncSequence<Workout?, any Error> & Sendable {
@@ -61,11 +63,15 @@ public struct GRDBWorkoutRepository: WorkoutRepository {
     }
 
     public func finishWorkout(id: Int64, finishedAt: Date) async throws {
+        let now = clock.now()
         try await writer.write { db in
-            _ =
+            let updated =
                 try WorkoutRecord
                 .filter(key: id)
                 .updateAll(db, Column("finished_at").set(to: finishedAt.epochMillis))
+            if updated > 0 {
+                try HealthSyncQueue.enqueue(db, workoutId: id, now: now)
+            }
         }
     }
 
@@ -110,7 +116,8 @@ public struct GRDBWorkoutRepository: WorkoutRepository {
     }
 
     public func finishWorkoutKeepingCompletedSets(id: Int64, finishedAt: Date) async throws -> FinishWorkoutResult {
-        try await writer.write { db in
+        let now = clock.now()
+        return try await writer.write { db in
             guard try WorkoutRecord.exists(db, key: id) else { return .notFound }
             let hasCompletedSet = try Bool.fetchOne(
                 db,
@@ -145,13 +152,8 @@ public struct GRDBWorkoutRepository: WorkoutRepository {
                 try WorkoutRecord
                 .filter(key: id)
                 .updateAll(db, Column("finished_at").set(to: finishedAt.epochMillis))
+            try HealthSyncQueue.enqueue(db, workoutId: id, now: now)
             return .finished
-        }
-    }
-
-    public func deleteWorkout(id: Int64) async throws {
-        try await writer.write { db in
-            _ = try WorkoutRecord.deleteOne(db, key: id)
         }
     }
 

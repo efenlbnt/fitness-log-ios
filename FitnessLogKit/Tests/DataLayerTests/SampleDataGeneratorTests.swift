@@ -133,6 +133,29 @@
             #expect(exercises == 64)
         }
 
+        @Test func generateQueuesEveryWrittenWorkoutForHealthSync() async throws {
+            try await generator.generate(calendar: Self.calendar)
+
+            let queued = try names("SELECT CAST(workout_id AS TEXT) FROM health_sync_queue ORDER BY workout_id")
+            #expect(queued == (try names("SELECT CAST(id AS TEXT) FROM workout ORDER BY id")))
+            #expect(queued.count == 40)
+        }
+
+        /// Android'deki gibi: silinen bitmiş antrenmanlar kuyruğa girer (sağlık kayıtları da silinsin), devam eden
+        /// girmez; kuyruk temizlenmez.
+        @Test func deleteAllQueuesTheDeletedFinishedWorkoutsOnly() async throws {
+            try await generator.generate(calendar: Self.calendar)
+            try await insertUserData()
+            let finishedIds = try names(
+                "SELECT CAST(id AS TEXT) FROM workout WHERE finished_at IS NOT NULL ORDER BY id")
+
+            try await generator.deleteAll()
+
+            let queued = try names("SELECT CAST(workout_id AS TEXT) FROM health_sync_queue ORDER BY workout_id")
+            #expect(finishedIds.count == 41)
+            #expect(queued == finishedIds)
+        }
+
         // MARK: - Yardımcılar
 
         /// Kullanıcının kendi verisi: bitmiş ve devam eden antrenman, bir rutin.

@@ -8,8 +8,8 @@ an offline-first workout log, rebuilt with Swift, SwiftUI and Clean Architecture
 ![Swift](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
 ![iOS](https://img.shields.io/badge/iOS-26%2B-000000?logo=apple&logoColor=white)
 
-> **Status: work in progress.** Workout logging and the exercise library work; routines, history and progress
-> charts are next. See the [roadmap](#roadmap).
+> **Status: work in progress.** Workout logging, routines, history, progress charts and Apple Health sync work;
+> settings, units and reminders are next. See the [roadmap](#roadmap).
 
 ## Screens
 
@@ -34,6 +34,13 @@ an offline-first workout log, rebuilt with Swift, SwiftUI and Clean Architecture
   &nbsp;
   <img src="docs/media/06-history-light.png" width="240" alt="History tab with a monthly calendar and the month's workouts, light mode">
 </p>
+<p align="center">
+  <img src="docs/media/08-settings-light.png" width="240" alt="Settings with the Sync with Apple Health switch, light mode">
+  &nbsp;
+  <img src="docs/media/08-settings-dark.png" width="240" alt="Settings with the Sync with Apple Health switch, dark mode">
+  &nbsp;
+  <img src="docs/media/08-health-permission.png" width="240" alt="Apple Health permission sheet asking to write workouts">
+</p>
 
 ## What exists now
 
@@ -53,6 +60,11 @@ an offline-first workout log, rebuilt with Swift, SwiftUI and Clean Architecture
   All), with personal records (heaviest set, estimated 1RM, best workout volume). Records are compared with a
   floating-point tolerance, so ties and first-time exercises are not records. Finishing a workout with a new 1RM
   record shows a celebration (custom confetti, skipped with Reduce Motion) listing every record broken.
+- Apple Health sync (off by default, write-only): each finished workout is saved as a traditional strength training
+  `HKWorkout` with a sync identifier, so edits replace the record, deletes remove it and undo writes it back. Changes
+  go through a persistent outbox in the same database transaction (also while sync is off), and failed writes are
+  retried on the next trigger. Turning sync on sends every finished workout; turning it off keeps what was written.
+  If permission is denied, Settings shows where to turn it on.
 - Debug-only sample data (Settings → Developer): 12 weeks of Push/Pull/Legs workouts from a fixed seed, used for the
   screenshots; CI builds the Release configuration and checks the binary has no debug symbols.
 - Rest timer that starts when a set is completed (±15 s, skip), shown on every tab, with a haptic at zero and a local
@@ -65,7 +77,7 @@ an offline-first workout log, rebuilt with Swift, SwiftUI and Clean Architecture
 - Clean Architecture modules in a local Swift package; GRDB database with named migrations and repositories for
   exercises, workouts and routines; a clock abstraction (`AppClock`).
 - Unit tests (Swift Testing; the same contract tests run against in-memory fakes and the GRDB repositories), UI tests
-  (XCUITest) for launch, tabs, the exercise library and the start → log set → finish flow, routines (create → start, save a finished workout as a routine), history (delete → undo, edit), progress (empty state, sample data, record celebration), SwiftLint + swift-format and a GitHub Actions workflow.
+  (XCUITest) for launch, tabs, the exercise library and the start → log set → finish flow, routines (create → start, save a finished workout as a routine), history (delete → undo, edit), progress (empty state, sample data, record celebration), plus end-to-end Health sync tests against a fake gateway, SwiftLint + swift-format and a GitHub Actions workflow.
 
 ## Roadmap
 
@@ -78,7 +90,7 @@ Planned features, in order. They follow the product rules of the Android app.
 5. ~~Routines (workout templates)~~ (done)
 6. ~~Workout history and detail~~ (done)
 7. ~~Progress charts and personal records (estimated 1RM, weekly volume)~~ (done)
-8. HealthKit (Apple Health) integration
+8. ~~HealthKit (Apple Health) integration~~ (done)
 9. Settings, units and reminders
 10. Polish, tests, README and release
 

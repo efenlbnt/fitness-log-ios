@@ -25,10 +25,15 @@ Kapsam dışı ama ileride yapılabilecek fikirler. Android backlog'undan taşı
 - iPad'de kenar çubuğuna dönüşen sekmeler (`sidebarAdaptable`), detayda sekme çubuğunu gizleme (Android: NavigationRail) (A)
 - Dinlenme sayacının bitiş zamanını kalıcılaştırma (uygulama öldürülse de sürsün)
 
+- İncelenecek (Adım 08'de elle denemede görüldü, kök neden bulunmadı): Ayarlar'da örnek veri üretip Sağlık uygulamasına gidip dönünce Antrenman sekmesinde bir kez "Henüz rutin yok" görüldü; antrenman bitirince rutinler göründü. Gözlem kodu (`observeRoutines`, `.task`) doğru görünüyor; Adım 10'da yeniden üretilmeye çalışılacak
+
 ## HealthKit
 - Uygulama ön plana dönünce senkron tetiği (A)
 - Ayarlar'da "Sağlık'ta verileri yönet" bağlantısı (A)
 - Set/egzersiz ayrıntıları (workout events/activities), kalori ve hacim gibi ek veriler (A)
+- İzin Sağlık uygulamasından verilip Ayarlar dışında bir sekmeye dönülünce kuyruğun hemen senkronlanması (şu an Ayarlar açılınca veya sonraki kuyruk girişinde) — ön plana dönüş tetiğiyle birlikte çözülür
+- Ayarlar'daki Sağlık bölümü için XCUITest (izin kartı dahil; şimdilik ViewModel testleri + elle uçtan uca)
+- `SyncHealth` tek değerlik okumaları için gözlem yerine tek seferlik `isEnabled()` / `workout(id:)` (sadeleştirme)
 
 ## iOS'a özgü fikirler
 - Dinlenme sayacı için Live Activity + Dynamic Island

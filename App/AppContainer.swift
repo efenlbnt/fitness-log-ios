@@ -14,6 +14,11 @@ final class AppContainer {
     /// Uygulama ömrü boyunca tek dinlenme sayacı.
     let restTimer: RestTimer
     let restNotificationScheduler: any RestNotificationScheduler
+    let healthGateway: any HealthGateway
+    let healthSync: any HealthSyncRepository
+    /// Uygulama ömrü boyunca tek sağlık senkron çalıştırıcısı (spec §9); pencere başına değil, burada bir kez başlar
+    /// (iPad'de birden çok pencere açılabilir).
+    private let healthSyncTask: Task<Void, Never>
     /// `UNUserNotificationCenter.delegate` zayıf tutulduğu için burada saklanır.
     private let notificationDelegate: ForegroundNotificationSuppressor?
     #if DEBUG
@@ -21,16 +26,30 @@ final class AppContainer {
         private let sampleData: SampleDataAdapter
     #endif
 
-    /// `-uiTesting` başlatma argümanıyla her açılışta hazır egzersizlerle yüklü bellek içi veritabanı kullanılır ve
-    /// bildirim planlanmaz (izin diyaloğu XCUITest'i bloklamasın).
+    /// `-uiTesting` başlatma argümanıyla her açılışta hazır egzersizlerle yüklü bellek içi veritabanı kullanılır,
+    /// bildirim planlanmaz ve Apple Sağlık yerine hiçbir şey yazmayan izinli bir gateway ile her açılışta sıfırlanan
+    /// ayrı bir `UserDefaults` alanı kullanılır (izin diyalogları XCUITest'i bloklamasın, gerçek veri değişmesin).
+    /// Debug'da `-uiTesting -healthKitDemo` aynı kurulumu gerçek HealthKit gateway'iyle açar (elle Sağlık denemesi).
     init(clock: AppClock = .system) {
         self.clock = clock
-        let isUITesting = ProcessInfo.processInfo.arguments.contains("-uiTesting")
+        let arguments = ProcessInfo.processInfo.arguments
+        let isUITesting = arguments.contains("-uiTesting")
+        #if DEBUG
+            // Elle uçtan uca Sağlık denemesi: `-uiTesting` gibi bellek içi veritabanı, ama yazma gerçek HealthKit'e.
+            let writesToRealHealth = !isUITesting || arguments.contains("-healthKitDemo")
+        #else
+            let writesToRealHealth = !isUITesting
+        #endif
         do {
             let database = try isUITesting ? AppDatabase.makeInMemory() : AppDatabase.makeDefault()
             exerciseRepository = GRDBExerciseRepository(writer: database)
-            workoutRepository = GRDBWorkoutRepository(writer: database)
+            workoutRepository = GRDBWorkoutRepository(writer: database, clock: clock)
             routineRepository = GRDBRoutineRepository(writer: database)
+            healthSync = GRDBHealthSyncRepository(
+                writer: database,
+                defaults: isUITesting ? Self.uiTestingDefaults() : .standard,
+                clock: clock
+            )
             #if DEBUG
                 sampleData = SampleDataAdapter(generator: SampleDataGenerator(writer: database, clock: clock))
             #endif
@@ -48,6 +67,22 @@ final class AppContainer {
             notificationDelegate = delegate
         }
         restTimer = RestTimer(clock: clock, scheduler: restNotificationScheduler)
+        healthGateway = writesToRealHealth ? HealthKitGateway() : UITestingHealthGateway()
+        let healthSyncRunner = HealthSyncRunner(
+            healthSync: healthSync,
+            syncHealth: SyncHealth(healthSync: healthSync, gateway: healthGateway, workoutRepository: workoutRepository)
+        )
+        // `run()` ana aktörde çalışmaz (`@concurrent`) ve iptal edilene kadar sürer.
+        healthSyncTask = Task { await healthSyncRunner.run() }
+    }
+
+    private static func uiTestingDefaults() -> UserDefaults {
+        let suiteName = "com.efenlbnt.fitnesslog.uitesting"
+        UserDefaults().removePersistentDomain(forName: suiteName)
+        guard let defaults = UserDefaults(suiteName: suiteName) else {
+            fatalError("UI test UserDefaults alanı açılamadı")
+        }
+        return defaults
     }
 
     var dependencies: AppDependencies {
@@ -57,7 +92,9 @@ final class AppContainer {
             workoutRepository: workoutRepository,
             routineRepository: routineRepository,
             restTimer: restTimer,
-            restNotificationScheduler: restNotificationScheduler
+            restNotificationScheduler: restNotificationScheduler,
+            healthGateway: healthGateway,
+            healthSync: healthSync
         )
         #if DEBUG
             dependencies.sampleData = sampleData
@@ -80,6 +117,15 @@ final class AppContainer {
         }
     }
 #endif
+
+/// UI testlerinde kullanılan, izin vermiş görünen ama Apple Sağlık'a hiçbir şey yazmayan gateway.
+private struct UITestingHealthGateway: HealthGateway {
+    var isAvailable: Bool { true }
+    func authorizationStatus() -> HealthAuthorizationStatus { .authorized }
+    func requestAuthorization() async {}
+    func upsert(_ workout: Workout, version: Int64) async throws {}
+    func delete(workoutId: Int64) async throws {}
+}
 
 /// UI testlerinde kullanılan, bildirim planlamayan planlayıcı.
 private struct NoopRestNotificationScheduler: RestNotificationScheduler {

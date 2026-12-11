@@ -12,6 +12,12 @@ import Foundation
 /// - Güncelleme/silme/bitirme metotlarında bulunamayan id sessiz no-op'tur (hata fırlatmaz).
 /// - Ekleme metotlarında bulunamayan ebeveyn (`workoutId`, `workoutExerciseId`) veya egzersiz (`exerciseId`)
 ///   hata fırlatır (hata tipi belirtilmez) ve hiçbir şey yazılmaz.
+/// - Sağlık senkron kuyruğu (spec §9, bkz. `HealthSyncRepository`): antrenmanı bitiren (`finishWorkout`,
+///   `finishWorkoutKeepingCompletedSets` `.finished` döndüğünde), düzenleyen (`saveEditedWorkout`), **bitmiş**
+///   antrenmanı silen (`deleteWorkout`) ve **bitmiş** antrenmanı geri yükleyen (`restoreWorkout`) yazmalar antrenmanı
+///   aynı transaction'da kuyruğa ekler (kuyruktaysa yeni version: `PendingHealthSync.nextVersion(after: eski
+///   version, now: saat.now())`). Senkron kapalıyken de eklenir. Bulunamayan id (no-op) eklenmez. Devam eden
+///   antrenmanın oluşturulması, egzersiz/set işlemleri ve silinmesi (iptal) kuyruğa girmez.
 public protocol WorkoutRepository: Sendable {
     /// Devam eden antrenmanı (`finishedAt == nil`) yayar; yoksa `nil`. Birden fazlaysa `startedAt` en yeni olanı
     /// (eşitlikte `id` en büyük olanı) yayar.

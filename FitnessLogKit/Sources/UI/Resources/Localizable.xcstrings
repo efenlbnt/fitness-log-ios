@@ -1271,23 +1271,6 @@
         }
       }
     },
-    "placeholder.title" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Coming soon"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yakında"
-          }
-        }
-      }
-    },
     "progress.chart.date" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3264,23 +3247,6 @@
         }
       }
     },
-    "settings.placeholder" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Units, reminders and Apple Health options will appear here."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Birim, hatırlatıcı ve Apple Sağlık seçenekleri burada olacak."
-          }
-        }
-      }
-    },
     "tab.exercises" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4304,6 +4270,142 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hacim"
+          }
+        }
+      }
+    },
+    "settings.health.section" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Sağlık"
+          }
+        }
+      }
+    },
+    "settings.health.sync.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync with Apple Health"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Sağlık ile senkronize et"
+          }
+        }
+      }
+    },
+    "settings.health.sync.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workouts you finish are written to Apple Health. Turning this off doesn't delete workouts already written."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bitirdiğin antrenmanlar Apple Sağlık'a yazılır. Kapatınca daha önce yazılanlar silinmez."
+          }
+        }
+      }
+    },
+    "settings.health.permission.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permission needed. Sync is paused."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İzin gerekli, senkronizasyon duraklatıldı."
+          }
+        }
+      }
+    },
+    "settings.health.permission.request.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow Fitness Log to write workouts to Apple Health."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fitness Log'un antrenmanları Apple Sağlık'a yazmasına izin ver."
+          }
+        }
+      }
+    },
+    "settings.health.permission.grant" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grant permission"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İzin ver"
+          }
+        }
+      }
+    },
+    "settings.health.permission.denied.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on workouts for Fitness Log in Settings > Health > Data Access & Devices."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayarlar > Sağlık > Veri Erişimi ve Aygıtlar bölümünden Fitness Log için antrenmanları aç."
+          }
+        }
+      }
+    },
+    "settings.health.permission.openSettings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Settings"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayarlar'ı aç"
           }
         }
       }

@@ -153,3 +153,11 @@ extension RoutineExerciseRecord {
         )
     }
 }
+
+// MARK: - Sağlık senkron kuyruğu
+
+extension HealthSyncQueueRecord {
+    func toDomain() -> PendingHealthSync {
+        PendingHealthSync(workoutId: workoutId, version: version)
+    }
+}

@@ -16,7 +16,7 @@ struct GRDBSchemaTests {
     init() throws {
         writer = try makeEmptyGRDBDatabase()
         exercises = GRDBExerciseRepository(writer: writer)
-        workouts = GRDBWorkoutRepository(writer: writer)
+        workouts = GRDBWorkoutRepository(writer: writer, clock: .system)
         routines = GRDBRoutineRepository(writer: writer)
     }
 

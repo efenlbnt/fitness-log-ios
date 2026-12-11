@@ -15,6 +15,14 @@ public enum AppDatabase {
         migrator.registerMigration("v3") { db in
             try db.create(indexOn: "workout", columns: ["started_at"])
         }
+        // Sağlık senkron kuyruğu (spec §9). `workout`'a yabancı anahtar bilerek yok: silinen antrenmanın satırı
+        // kalır ki sağlık kaydı da silinsin.
+        migrator.registerMigration("v4") { db in
+            try db.create(table: "health_sync_queue") { table in
+                table.primaryKey("workout_id", .integer)
+                table.column("version", .integer).notNull()
+            }
+        }
         return migrator
     }
 

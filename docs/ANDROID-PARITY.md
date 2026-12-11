@@ -18,7 +18,7 @@ Durum: **=** aynı · **→** iOS karşılığıyla · **✕** iOS'ta geçersiz 
 | Vico 3.4 | Swift Charts | → |
 | WorkManager (hatırlatıcı) | `UserNotifications` tekil planlı bildirimler (+ gerekirse `BGAppRefreshTask`) | → ? |
 | AlarmManager (dinlenme bildirimi; exact/inexact) | `UNTimeIntervalNotificationTrigger` | → (exact izni ✕) |
-| Health Connect (`connect-client` 1.1.0, `WRITE_EXERCISE`) | HealthKit (`HKWorkout` paylaşım izni) | → |
+| Health Connect (`connect-client` 1.1.0, `WRITE_EXERCISE`) | HealthKit (`HKWorkout` paylaşım izni; `HKWorkoutBuilder`, sync id + version ile upsert — Adım 08'de simülatörde doğrulandı; izin reddinde anahtar açık kalıp kart gösterilir) | → |
 | AppCompat per-app locales, `locales_config.xml` | iOS uygulama başına dil ayarı + `Localizable.xcstrings` (karar 12-06) | → |
 | `strings.xml` (tr + en) | String Catalog (tr + en) | → |
 | Dynamic color (Android 12+) | Karşılığı yok; özel palet + accent color | ✕ |

@@ -30,9 +30,23 @@ extension GRDBWorkoutRepository {
             .values(in: writer)
     }
 
+    /// Geçmişteki sil / "Geri al" çiftinin yanında. Yalnızca bitmiş antrenmanın silinmesi kuyruğa girer; devam
+    /// edenin silinmesi (iptal) girmez.
+    public func deleteWorkout(id: Int64) async throws {
+        let now = clock.now()
+        try await writer.write { db in
+            let wasFinished = try WorkoutRecord.fetchOne(db, key: id)?.finishedAt != nil
+            _ = try WorkoutRecord.deleteOne(db, key: id)
+            if wasFinished {
+                try HealthSyncQueue.enqueue(db, workoutId: id, now: now)
+            }
+        }
+    }
+
     /// Var olan id'ye ekleme `UNIQUE`, olmayan egzersiz yabancı anahtar ihlaliyle hata fırlatır; transaction geri
     /// alınır.
     public func restoreWorkout(_ workout: Workout) async throws {
+        let now = clock.now()
         try await writer.write { db in
             var workoutRecord = WorkoutRecord(
                 id: workout.id,
@@ -58,10 +72,14 @@ extension GRDBWorkoutRepository {
                     try setRecord.insert(db)
                 }
             }
+            if workout.finishedAt != nil {
+                try HealthSyncQueue.enqueue(db, workoutId: workout.id, now: now)
+            }
         }
     }
 
     public func saveEditedWorkout(_ workout: Workout) async throws {
+        let now = clock.now()
         try await writer.write { db in
             guard try WorkoutRecord.exists(db, key: workout.id) else { return }
             let existingIds = try Int64.fetchSet(
@@ -88,6 +106,7 @@ extension GRDBWorkoutRepository {
                     .updateAll(db, Column("position").set(to: item.position))
                 try Self.syncSets(db, of: item)
             }
+            try HealthSyncQueue.enqueue(db, workoutId: workout.id, now: now)
         }
     }
 
