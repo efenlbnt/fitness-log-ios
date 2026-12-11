@@ -48,6 +48,8 @@ struct HistoryContent: View {
             workoutsSection
         }
         .scrollContentBackground(.hidden)
+        .readableContentWidth()
+        .animatesListChanges(state.workouts?.map(\.id))
         .screenBackground()
         .navigationTitle(AppTab.history.title)
         // Toast'tan önce: dıştaki tanımlayıcı toast'un "toastMessage" tanımlayıcısını ezmesin.
@@ -181,6 +183,15 @@ extension HistoryMessage.Kind {
     }
 
     #Preview("History · Dark") {
+        NavigationStack { HistoryScreen(dependencies: .preview(workoutRepository: .sample)) }
+            .preferredColorScheme(.dark)
+    }
+
+    #Preview("History · iPad", traits: .fixedLayout(width: 1180, height: 820)) {
+        NavigationStack { HistoryScreen(dependencies: .preview(workoutRepository: .sample)) }
+    }
+
+    #Preview("History · Landscape · Dark", traits: .fixedLayout(width: 874, height: 402)) {
         NavigationStack { HistoryScreen(dependencies: .preview(workoutRepository: .sample)) }
             .preferredColorScheme(.dark)
     }

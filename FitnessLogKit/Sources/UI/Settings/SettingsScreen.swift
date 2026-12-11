@@ -113,6 +113,7 @@ struct SettingsContent<Developer: View>: View {
             developer
         }
         .scrollContentBackground(.hidden)
+        .readableContentWidth()
         .screenBackground()
         .navigationTitle(AppTab.settings.title)
         // Toast'tan önce: dıştaki tanımlayıcı toast'un "toastMessage" tanımlayıcısını ezmesin.
@@ -294,6 +295,15 @@ extension SettingsMessage.Kind {
     }
 
     #Preview("All sections · Dark") {
+        allSectionsPreview
+            .preferredColorScheme(.dark)
+    }
+
+    #Preview("All sections · iPad", traits: .fixedLayout(width: 1180, height: 820)) {
+        allSectionsPreview
+    }
+
+    #Preview("All sections · Landscape · Dark", traits: .fixedLayout(width: 874, height: 402)) {
         allSectionsPreview
             .preferredColorScheme(.dark)
     }

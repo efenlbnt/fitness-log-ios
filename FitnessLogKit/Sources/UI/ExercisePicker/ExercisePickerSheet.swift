@@ -97,6 +97,7 @@ struct ExercisePickerContent: View {
                 }
             }
             .scrollContentBackground(.hidden)
+            .readableContentWidth()
         }
     }
 

@@ -81,6 +81,8 @@ struct ActiveWorkoutContent: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .readableContentWidth()
+        .animatesListChanges(workout.exercises.map { [$0.id] + $0.sets.map(\.id) })
         .scrollDismissesKeyboard(.interactively)
     }
 

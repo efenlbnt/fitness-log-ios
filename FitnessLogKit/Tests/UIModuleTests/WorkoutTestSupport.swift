@@ -65,6 +65,7 @@ final class StubWorkoutRepository: WorkoutRepository {
     let base: FakeWorkoutRepository
     private let failsWrites = Mutex(false)
     private let failsFinishedWorkoutsRead = Mutex(false)
+    private let failsWorkoutRead = Mutex(false)
     private let beforeFinish: (@Sendable (FakeWorkoutRepository, Int64) async throws -> Void)?
     private let activeWorkout: (any AsyncSequence<Workout?, any Error> & Sendable)?
     private let finishedInInterval: (any AsyncSequence<[Workout], any Error> & Sendable)?
@@ -97,6 +98,11 @@ final class StubWorkoutRepository: WorkoutRepository {
         failsFinishedWorkoutsRead.withLock { $0 = fails }
     }
 
+    /// Bundan sonraki `observeWorkout(id:)` okumaları `ReadError` fırlatsın mı (detay okuma hatası için).
+    func setFailsWorkoutRead(_ fails: Bool) {
+        failsWorkoutRead.withLock { $0 = fails }
+    }
+
     private func checkWrite() throws {
         if failsWrites.withLock({ $0 }) { throw WriteError() }
     }
@@ -113,7 +119,10 @@ final class StubWorkoutRepository: WorkoutRepository {
     }
 
     func observeWorkout(id: Int64) -> any AsyncSequence<Workout?, any Error> & Sendable {
-        base.observeWorkout(id: id)
+        guard !failsWorkoutRead.withLock({ $0 }) else {
+            return AsyncThrowingStream<Workout?, any Error> { $0.finish(throwing: ReadError()) }
+        }
+        return base.observeWorkout(id: id)
     }
 
     func observePreviousSets(exerciseIds: Set<Int64>)

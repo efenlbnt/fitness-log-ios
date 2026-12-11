@@ -15,7 +15,7 @@ struct MonthCalendarView: View {
                         .font(.caption.weight(.medium))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                        .minimumScaleFactor(0.5)
                         .frame(maxWidth: .infinity)
                 }
             }
@@ -89,10 +89,13 @@ private struct DayCell: View {
                 Text(verbatim: "\(day.day)")
                     .font(.callout.weight(day.isToday || day.isSelected ? .bold : .regular))
                     .monospacedDigit()
+                    // Erişilebilirlik yazı boyutlarında iki basamaklı gün "…" oluyordu.
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
                     .foregroundStyle(foreground)
                 if day.hasWorkout {
                     Circle()
-                        .fill(day.isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(Palette.accent))
+                        .fill(day.isSelected ? AnyShapeStyle(Palette.onAccent) : AnyShapeStyle(Palette.accent))
                         .frame(width: 5, height: 5)
                         .frame(maxHeight: .infinity, alignment: .bottom)
                         .padding(.bottom, 4)
@@ -111,7 +114,8 @@ private struct DayCell: View {
     }
 
     private var foreground: AnyShapeStyle {
-        if day.isSelected { return AnyShapeStyle(.white) }
+        // Beyaz, koyu moddaki açık vurgu zemininde okunmuyordu (1.71:1).
+        if day.isSelected { return AnyShapeStyle(Palette.onAccent) }
         if day.isToday { return AnyShapeStyle(Palette.accent) }
         return AnyShapeStyle(.primary)
     }

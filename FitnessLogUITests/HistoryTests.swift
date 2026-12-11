@@ -188,8 +188,7 @@ final class HistoryTests: XCTestCase {
     private func typeNumber(_ text: String, into field: XCUIElement) {
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         XCTAssertTrue(field.tapUntilFocused())
-        field.typeText(text)
-        XCTAssertEqual(field.value as? String, text)
+        XCTAssertTrue(field.typeTextVerified(text), "typed \(text), field shows \(String(describing: field.value))")
     }
 
     /// Sayı klavyesindeki "Done" ile klavyeyi kapatır.

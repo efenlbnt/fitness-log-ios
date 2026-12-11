@@ -29,8 +29,6 @@ struct ProgressContent: View {
 
     var body: some View {
         content
-            // Geniş ekranda okunabilir genişlik (spec §11).
-            .frame(maxWidth: 720)
             .screenBackground()
             .navigationTitle(AppTab.progress.title)
             .accessibilityElement(children: .contain)
@@ -83,6 +81,7 @@ struct ProgressContent: View {
                 }
             }
             .scrollContentBackground(.hidden)
+            .readableContentWidth()
         }
     }
 }
@@ -98,6 +97,15 @@ func progressWeightText(_ formatted: String, unit: WeightUnit) -> Text {
     }
 
     #Preview("Progress · Dark") {
+        NavigationStack { ProgressScreen(dependencies: .preview(workoutRepository: .progressSample)) }
+            .preferredColorScheme(.dark)
+    }
+
+    #Preview("Progress · iPad", traits: .fixedLayout(width: 1180, height: 820)) {
+        NavigationStack { ProgressScreen(dependencies: .preview(workoutRepository: .progressSample)) }
+    }
+
+    #Preview("Progress · Landscape · Dark", traits: .fixedLayout(width: 874, height: 402)) {
         NavigationStack { ProgressScreen(dependencies: .preview(workoutRepository: .progressSample)) }
             .preferredColorScheme(.dark)
     }

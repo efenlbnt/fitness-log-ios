@@ -123,6 +123,8 @@ private struct ToastBackground: ViewModifier {
             .frame(minHeight: 44)
             .background(.regularMaterial, in: .rect(cornerRadius: 16))
             .shadow(color: .black.opacity(0.15), radius: 8, y: 2)
+            // Geniş ekranda içerikle aynı okunabilir genişlik (spec §11).
+            .frame(maxWidth: 720)
             .padding(.horizontal, 16)
             .padding(.bottom, 16)
     }

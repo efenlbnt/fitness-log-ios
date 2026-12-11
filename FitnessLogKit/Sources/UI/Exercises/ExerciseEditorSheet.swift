@@ -43,6 +43,7 @@ struct ExerciseEditorSheet: View {
                     }
                 }
             }
+            .readableContentWidth()
             .navigationTitle(
                 state.mode == .add
                     ? Text("exerciseEditor.title.add", bundle: .module)

@@ -275,6 +275,7 @@ private struct WorkoutDetailList: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .readableContentWidth()
     }
 
     /// "18:05–19:17"; bitiş yoksa yalnız başlangıç.

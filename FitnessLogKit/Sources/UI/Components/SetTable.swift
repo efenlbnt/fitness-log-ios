@@ -11,35 +11,40 @@ private enum SetTableLayout {
     static let checkWidth: CGFloat = 44
 }
 
-/// Sütun başlıkları: Set · Önceki · tipe göre alanlar · (tik). Düzenlemede (`isEditing`, `EditSetRow` ile) "Önceki"
-/// ve tik sütunu yoktur, alanlar kalan genişliği paylaşır.
+/// Sütun başlıkları: Set · Önceki · tipe göre alanlar · (tik). Düzenlemede (`isEditing`, `EditSetRow` ile) ve
+/// erişilebilirlik yazı boyutlarında (`SetRow` alanları ikinci satırda) "Önceki" ve tik sütunu yoktur, alanlar kalan
+/// genişliği paylaşır.
 struct SetTableHeader: View {
     let type: ExerciseType
     var isEditing = false
 
     @Environment(\.weightUnit) private var weightUnit
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .body) private var numberWidth = SetTableLayout.numberWidth
     @ScaledMetric(relativeTo: .body) private var fieldWidth = SetTableLayout.fieldWidth
     @ScaledMetric(relativeTo: .body) private var checkWidth = SetTableLayout.checkWidth
 
     var body: some View {
+        let hidesPreviousAndCheck = isEditing || dynamicTypeSize.isAccessibilitySize
         HStack(spacing: SetTableLayout.spacing) {
             Text("set.column.set", bundle: .module).frame(width: numberWidth)
-            if !isEditing {
+            if !hidesPreviousAndCheck {
                 Text("set.column.previous", bundle: .module).frame(maxWidth: .infinity)
             }
             switch type {
             case .weightReps, .bodyweightReps:
                 weightColumnTitle
-                    .frame(width: isEditing ? nil : fieldWidth).frame(maxWidth: isEditing ? .infinity : nil)
+                    .frame(width: hidesPreviousAndCheck ? nil : fieldWidth).frame(
+                        maxWidth: hidesPreviousAndCheck ? .infinity : nil)
                 Text("set.column.reps", bundle: .module)
-                    .frame(width: isEditing ? nil : fieldWidth).frame(maxWidth: isEditing ? .infinity : nil)
+                    .frame(width: hidesPreviousAndCheck ? nil : fieldWidth).frame(
+                        maxWidth: hidesPreviousAndCheck ? .infinity : nil)
             case .duration:
                 Text("set.column.duration", bundle: .module)
-                    .frame(width: isEditing ? nil : fieldWidth * 2 + SetTableLayout.spacing)
-                    .frame(maxWidth: isEditing ? .infinity : nil)
+                    .frame(width: hidesPreviousAndCheck ? nil : fieldWidth * 2 + SetTableLayout.spacing)
+                    .frame(maxWidth: hidesPreviousAndCheck ? .infinity : nil)
             }
-            if !isEditing {
+            if !hidesPreviousAndCheck {
                 Color.clear.frame(width: checkWidth, height: 1)
             }
         }
@@ -75,30 +80,62 @@ struct SetRow: View {
 
     @Environment(\.locale) private var locale
     @Environment(\.weightUnit) private var weightUnit
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .body) private var numberWidth = SetTableLayout.numberWidth
     @ScaledMetric(relativeTo: .body) private var fieldWidth = SetTableLayout.fieldWidth
     @ScaledMetric(relativeTo: .body) private var checkWidth = SetTableLayout.checkWidth
 
     var body: some View {
-        HStack(spacing: SetTableLayout.spacing) {
-            Text(verbatim: "\(number)")
-                .font(.body.weight(.semibold))
-                .monospacedDigit()
-                .frame(width: numberWidth)
-                .accessibilityHidden(true)
-            previousText
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity)
-            SetValueFields(
-                number: number, type: type, hint: hint, text: text, missingFields: missingFields,
-                identifierPrefix: identifierPrefix, fieldWidth: fieldWidth, onTextChange: onTextChange)
-            CompleteSetButton(completed: completed, action: onToggleComplete)
-                .frame(width: checkWidth)
-                .accessibilityIdentifier("\(identifierPrefix).complete")
+        // Erişilebilirlik yazı boyutlarında tek satıra sığmıyor (alanlar ve tik ekrandan taşıyordu): alanlar ikinci
+        // satıra iner ve kalan genişliği paylaşır (başlık da aynı düzene geçer).
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(spacing: SetTableLayout.spacing) {
+                HStack(spacing: SetTableLayout.spacing) {
+                    numberText
+                    previousText
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    completeButton
+                }
+                HStack(spacing: SetTableLayout.spacing) {
+                    Color.clear.frame(width: numberWidth, height: 1)
+                    fields(width: nil)
+                }
+            }
+        } else {
+            HStack(spacing: SetTableLayout.spacing) {
+                numberText
+                previousText
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .frame(maxWidth: .infinity)
+                fields(width: fieldWidth)
+                completeButton
+            }
         }
+    }
+
+    private var numberText: some View {
+        Text(verbatim: "\(number)")
+            .font(.body.weight(.semibold))
+            .monospacedDigit()
+            .frame(width: numberWidth)
+            .accessibilityHidden(true)
+    }
+
+    private func fields(width: CGFloat?) -> some View {
+        SetValueFields(
+            number: number, type: type, hint: hint, text: text, missingFields: missingFields,
+            identifierPrefix: identifierPrefix, fieldWidth: width, onTextChange: onTextChange)
+    }
+
+    private var completeButton: some View {
+        CompleteSetButton(completed: completed, action: onToggleComplete)
+            .frame(width: checkWidth)
+            .accessibilityIdentifier("\(identifierPrefix).complete")
     }
 
     private var previousText: Text { setValuesText(previous, type: type, unit: weightUnit, locale: locale) }
@@ -262,6 +299,18 @@ private struct CompleteSetButton: View {
                 text: SetInputText(), missingFields: [.duration], completed: false, identifierPrefix: "set.2.0",
                 onTextChange: { _, _ in }, onToggleComplete: {})
         }
+    }
+
+    #Preview("Set table · AX3") {
+        List {
+            SetTableHeader(type: .weightReps)
+            SetRow(
+                number: 1, type: .weightReps, previous: WorkoutSet(position: 0, weightKg: 80, reps: 8), hint: nil,
+                text: SetInputText(WorkoutSet(position: 0, weightKg: 82.5, reps: 8), unit: .kg, locale: .current),
+                missingFields: [], completed: true, identifierPrefix: "set.1.0", onTextChange: { _, _ in },
+                onToggleComplete: {})
+        }
+        .dynamicTypeSize(.accessibility3)
     }
 
     #Preview("Set table · Dark") {

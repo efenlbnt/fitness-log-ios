@@ -1,0 +1,62 @@
+name: Release
+
+# `v*` tag'i push'lanınca: tag ↔ sürüm ve CHANGELOG kontrolü → iOS CI'ın tamamı (lint, paket ve UI testleri, release
+# derlemesi) → GitHub Release (notlar CHANGELOG'dan, ek: ad-hoc imzalı simülatör .app zip'i). Gizli anahtar gerekmez.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+# Bilerek `concurrency` yok: çağrılan ios.yml'nin grubu (`github.workflow`-`github.ref`) bu iş akışının adıyla aynı
+# değere çözülür; burada da tanımlamak iki seviyeyi aynı gruba sokup birbirini bekletir.
+
+jobs:
+  # Uzun CI'dan önce ucuz kontroller: uyuşmazlık 30 dk sonra değil hemen düşsün.
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tag matches MARKETING_VERSION
+        run: scripts/check-release-version.sh "$GITHUB_REF_NAME"
+
+      - name: CHANGELOG has a section for this version
+        run: scripts/extract-release-notes.sh "${GITHUB_REF_NAME#v}"
+
+  ci:
+    needs: verify
+    uses: ./.github/workflows/ios.yml
+    with:
+      upload-app: true
+
+  publish:
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download simulator app
+        uses: actions/download-artifact@v4
+        with:
+          name: FitnessLog-simulator
+
+      - name: Create GitHub Release
+        shell: bash -euo pipefail {0}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          scripts/extract-release-notes.sh "$VERSION" > "$RUNNER_TEMP/notes.md"
+          ASSET="FitnessLog-$VERSION-simulator.zip"
+          mv FitnessLog-simulator.zip "$ASSET"
+          gh release create "$GITHUB_REF_NAME" "$ASSET" \
+            --verify-tag \
+            --title "Fitness Log $VERSION" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            $([[ "$VERSION" == *-* ]] && echo --prerelease)

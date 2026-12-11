@@ -135,6 +135,8 @@ struct RestTimerBannerView: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
+            // Geniş ekranda içerikle aynı okunabilir genişlik (spec §11); zemin ve çubuk tam genişlik.
+            .frame(maxWidth: 720)
 
             ProgressView(value: progress)
                 .tint(Palette.accent)
@@ -151,6 +153,9 @@ struct RestTimerBannerView: View {
         Button(action: action) {
             title
                 .monospacedDigit()
+                // Erişilebilirlik yazı boyutlarında "−15 s" / "Atla" harf harf bölünüyordu.
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
                 .frame(minWidth: 44, minHeight: 44)
         }
         .buttonStyle(.bordered)

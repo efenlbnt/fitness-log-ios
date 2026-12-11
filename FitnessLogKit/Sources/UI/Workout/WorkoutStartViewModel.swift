@@ -1,5 +1,6 @@
 import Domain
 import Foundation
+import OSLog
 import Observation
 
 /// Devam eden antrenman yokken gösterilen başlat ekranının durumu: rutin kartları, başlatma, rutin silme onayı ve
@@ -63,6 +64,8 @@ enum WorkoutStartUiEvent {
 @MainActor
 @Observable
 final class WorkoutStartViewModel {
+    private static let logger = Logger(subsystem: "com.efenlbnt.fitnesslog", category: "WorkoutStart")
+
     private(set) var uiState = WorkoutStartUiState()
 
     /// "Rutin olarak kaydet" sheet'indeki ad; doğrudan `TextField`'a bağlanır ve senkron tutulur (spec §11).
@@ -135,8 +138,12 @@ final class WorkoutStartViewModel {
             for try await routines in routineRepository.observeRoutines() {
                 uiState.routines = summaries(routines)
             }
+        } catch is CancellationError {
+            // Görünüm kapandı: hata değil.
         } catch {
-            // Okuma hatası: liste son gelen değerde kalır; hiç gelmediyse boş gösterilir.
+            // Okuma hatası: liste son gelen değerde kalır; hiç gelmediyse boş gösterilir. Loglanır: sahada
+            // görülen "Henüz rutin yok" gözleminin olası nedeni bu dal (BACKLOG).
+            Self.logger.error("Routine observation failed: \(String(describing: error), privacy: .public)")
             if uiState.routines == nil { uiState.routines = [] }
         }
     }

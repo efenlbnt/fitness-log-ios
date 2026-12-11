@@ -27,7 +27,7 @@ Kapsam dışı ama ileride yapılabilecek fikirler. Android backlog'undan taşı
 - iPad'de kenar çubuğuna dönüşen sekmeler (`sidebarAdaptable`), detayda sekme çubuğunu gizleme (Android: NavigationRail) (A)
 - Dinlenme sayacının bitiş zamanını kalıcılaştırma (uygulama öldürülse de sürsün)
 
-- İncelenecek (Adım 08'de elle denemede görüldü, kök neden bulunmadı): Ayarlar'da örnek veri üretip Sağlık uygulamasına gidip dönünce Antrenman sekmesinde bir kez "Henüz rutin yok" görüldü; antrenman bitirince rutinler göründü. Gözlem kodu (`observeRoutines`, `.task`) doğru görünüyor; Adım 10'da yeniden üretilmeye çalışılacak
+- İncelenecek (Adım 08'de elle denemede görüldü, kök neden bulunmadı): Ayarlar'da örnek veri üretip Sağlık uygulamasına gidip dönünce Antrenman sekmesinde bir kez "Henüz rutin yok" görüldü; antrenman bitirince rutinler göründü. Gözlem kodu (`observeRoutines`, `.task`) doğru görünüyor. Adım 10'da yeniden üretilemedi (bellek içi DB ile 5 senaryo: arka plana alma, Sağlık'a gidip dönme, iki kez üretme). Aday neden (kanıtsız): gözlem okuma hatasında sessizce bitiyor ve liste `.task` yeniden başlayana kadar eskimiş kalıyor; gerçek uygulama `DatabasePool`, testler `DatabaseQueue` kullanıyor. Adım 10'da bu dala `Logger` hata logu eklendi (kategori `WorkoutStart`); tekrar görülürse Console'dan neden okunup gerekirse ReminderRunner'daki gibi yeniden deneme eklenecek
 
 ## HealthKit
 - Uygulama ön plana dönünce senkron tetiği (A)
@@ -39,6 +39,8 @@ Kapsam dışı ama ileride yapılabilecek fikirler. Android backlog'undan taşı
 - CSV'nin `Data`'sının da arka planda üretilmesi ve `WorkoutCsvExport`'ta metin + veri çift kopyasının kaldırılması (kişisel ölçekte etkisiz)
 
 ## iOS'a özgü fikirler
+- Erişilebilirlik boyutlarında set satırında VoiceOver sırası "önceki, tamamla, ağırlık, tekrar" (tik ilk satırda); alanlar önce okunacak şekilde sıralama
+- Erişilebilirlik boyutlarında set tablosu başlığında "Önceki" sütun başlığı yok
 - Dinlenme sayacı için Live Activity + Dynamic Island
 - Widget'lar (haftalık seri, son antrenman) ve Kontrol Merkezi kontrolü
 - App Intents / Siri Kısayolları ("antrenman başlat", "rutin başlat")
@@ -51,4 +53,6 @@ Kapsam dışı ama ileride yapılabilecek fikirler. Android backlog'undan taşı
 - XCUITest ortak yardımcı dosyası (`waitFor`, `selectInPicker`, `typeNumber` üç test sınıfında kopya)
 - Preview örnek verisinde sabit egzersiz indeksleri yerine ada göre arama
 - Üçüncü taraf GitHub Action'larını commit SHA ile sabitleme (A)
+- Release zip'indeki entitlement kontrolü `lipo -thin arm64` ile fat ikili varsayıyor; tek mimariye geçilirse `lipo -archs` ile dallan
+- `ScriptedRoutineRepository` test yardımcısını `WorkoutTestSupport.swift`'e taşı (iki test dosyası kullanıyor)
 - Release iş akışı: tag'in main üzerinde olması şartı, aynı tag yeniden çalışınca `--clobber`, build numarası artış kontrolü (A)

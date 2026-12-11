@@ -65,6 +65,7 @@ struct RecordCelebrationView: View {
             .tint(Palette.accent)
             .accessibilityIdentifier("recordCelebration.close")
         }
+        .frame(maxWidth: 720)
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .overlay {

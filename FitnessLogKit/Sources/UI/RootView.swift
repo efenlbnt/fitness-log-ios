@@ -78,4 +78,13 @@ extension AppTheme {
         RootView(dependencies: .preview)
             .preferredColorScheme(.dark)
     }
+
+    #Preview("iPad · Light", traits: .fixedLayout(width: 1180, height: 820)) {
+        RootView(dependencies: .preview(workoutRepository: .sample))
+    }
+
+    #Preview("Landscape phone · Dark", traits: .fixedLayout(width: 874, height: 402)) {
+        RootView(dependencies: .preview(workoutRepository: .sample))
+            .preferredColorScheme(.dark)
+    }
 #endif

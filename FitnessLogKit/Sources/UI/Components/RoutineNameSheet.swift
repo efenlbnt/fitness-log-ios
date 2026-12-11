@@ -85,6 +85,7 @@ struct RoutineNameSheet: View {
             Form {
                 RoutineNameSection(name: $name, error: error, identifier: "routineNameSheet.name", onSubmit: onSave)
             }
+            .readableContentWidth()
             .navigationTitle(Text("routineName.sheet.title", bundle: .module))
             .navigationBarTitleDisplayModeInline()
             .toolbar {

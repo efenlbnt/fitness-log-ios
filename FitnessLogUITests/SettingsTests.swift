@@ -160,8 +160,12 @@ final class SettingsTests: XCTestCase {
         let confirm = app.buttons["settings.generateSampleData.confirm"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         confirm.tap()
+        // Yük altında diyalog açılırken dokunuş kaybolabiliyor: diyalog kapanmadıysa ve düğme hâlâ dokunulabilirse bir
+        // kez daha dokun (kapanmakta olan düğmeye ikinci dokunuş "not hittable" verir).
+        if !confirm.waitForNonExistence(timeout: 5), confirm.isHittable { confirm.tap() }
+        // Üretim yük altında (CI) uzayabiliyor; mesaj (3 sn'lik toast) üretim bitince çıkar.
         let written = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Sample data written'"))
-        XCTAssertTrue(written.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(written.firstMatch.waitForExistence(timeout: 30))
     }
 
     /// `element` görünür ve dokunulabilir olana kadar listeyi kaydırır (en fazla 8 kez); `towardsTop` ise listenin
@@ -193,8 +197,7 @@ final class SettingsTests: XCTestCase {
     private func typeNumber(_ text: String, into field: XCUIElement) {
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         XCTAssertTrue(field.tapUntilFocused())
-        field.typeText(text)
-        XCTAssertEqual(field.value as? String, text)
+        XCTAssertTrue(field.typeTextVerified(text), "typed \(text), field shows \(String(describing: field.value))")
     }
 
     /// Sayı klavyesindeki "Done" ile klavyeyi kapatır.

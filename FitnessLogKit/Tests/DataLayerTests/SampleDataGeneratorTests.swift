@@ -37,6 +37,18 @@
             #expect(try count("routine_exercise") == 12)
         }
 
+        /// Açık bir rutin gözlemi (Antrenman sekmesi) üretimi görür: boş listeden sonra üç rutin gelir.
+        @Test func runningRoutineObservationSeesTheGeneratedRoutines() async throws {
+            var emitted: [[String]] = []
+            for try await routines in GRDBRoutineRepository(writer: writer).observeRoutines() {
+                emitted.append(routines.map(\.name))
+                guard routines.isEmpty else { break }
+                try await generator.generate(calendar: Self.calendar)
+            }
+
+            #expect(emitted == [[], ["Legs", "Pull", "Push"]])
+        }
+
         @Test func workoutDatesAreInTheLastTwelveWeeksAndBeforeToday() async throws {
             try await generator.generate(calendar: Self.calendar)
 

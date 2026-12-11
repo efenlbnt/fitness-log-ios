@@ -125,6 +125,7 @@ struct ExercisesContent: View {
                 }
             }
             .scrollContentBackground(.hidden)
+            .readableContentWidth()
         }
     }
 
@@ -187,6 +188,7 @@ private struct MuscleGroupFilterBar: View {
             }
             .padding(.horizontal, 16)
         }
+        .readableContentWidth()
         .background(Palette.background)
     }
 
@@ -314,5 +316,14 @@ private struct ExerciseRow: View {
 
     #Preview("Route") {
         NavigationStack { ExercisesScreen(repository: PreviewExerciseRepository()) }
+    }
+
+    #Preview("Route · iPad", traits: .fixedLayout(width: 1180, height: 820)) {
+        NavigationStack { ExercisesScreen(repository: PreviewExerciseRepository()) }
+    }
+
+    #Preview("Route · Landscape · Dark", traits: .fixedLayout(width: 874, height: 402)) {
+        NavigationStack { ExercisesScreen(repository: PreviewExerciseRepository()) }
+            .preferredColorScheme(.dark)
     }
 #endif

@@ -44,6 +44,7 @@ struct LicensesScreen: View {
             .accessibilityIdentifier("licenses.package.\(package.name)")
         }
         .scrollContentBackground(.hidden)
+        .readableContentWidth()
         .screenBackground()
         .navigationTitle(Text("settings.about.licenses", bundle: .module))
         .navigationBarTitleDisplayModeInline()

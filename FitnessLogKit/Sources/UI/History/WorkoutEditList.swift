@@ -43,6 +43,8 @@ struct WorkoutEditList: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .readableContentWidth()
+        .animatesListChanges(edit.exercises.map { [$0.id] + $0.sets.map(\.id) })
         .scrollDismissesKeyboard(.interactively)
     }
 

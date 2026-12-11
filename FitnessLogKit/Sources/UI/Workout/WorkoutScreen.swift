@@ -129,4 +129,13 @@ extension WorkoutMessage.Kind {
         NavigationStack { WorkoutScreen(dependencies: .preview) }
             .preferredColorScheme(.dark)
     }
+
+    #Preview("Route · iPad", traits: .fixedLayout(width: 1180, height: 820)) {
+        NavigationStack { WorkoutScreen(dependencies: .preview) }
+    }
+
+    #Preview("Route · Landscape · Dark", traits: .fixedLayout(width: 874, height: 402)) {
+        NavigationStack { WorkoutScreen(dependencies: .preview) }
+            .preferredColorScheme(.dark)
+    }
 #endif

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- İzleme yok: reklam/analitik SDK'sı, üçüncü taraf veri paylaşımı veya ağ isteği yok. -->
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<!-- Toplanan veri yok: Apple'ın tanımında "toplama" verinin cihazdan çıkıp geliştiriciye/üçüncü tarafa ulaşmasıdır.
+	     Antrenmanlar yalnız cihazdaki SQLite'ta; HealthKit'e yazma cihazdaki Sağlık deposuna gider, uygulama dışına
+	     gönderilmez; CSV dışa aktarma kullanıcının kendi başlattığı paylaşımdır. -->
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array>
+		<!-- Ayarlar ve sağlık senkron anahtarı uygulamanın kendi UserDefaults alanında (App Group yok). -->
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>CA92.1</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

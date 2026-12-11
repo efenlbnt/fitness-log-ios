@@ -22,11 +22,11 @@ Durum: **=** aynı · **→** iOS karşılığıyla · **✕** iOS'ta geçersiz 
 | AppCompat per-app locales, `locales_config.xml` | iOS uygulama başına dil ayarı + `Localizable.xcstrings` (karar 12-06) | → |
 | `strings.xml` (tr + en) | String Catalog (tr + en) | → |
 | Dynamic color (Android 12+) | Karşılığı yok; özel palet + accent color | ✕ |
-| Adaptive ikon, core-splashscreen | App Icon (açık/koyu/tinted), Launch Screen | → |
+| Adaptive ikon, core-splashscreen | App Icon (açık/koyu/tinted; Android ikonundan uyarlandı), Launch Screen (tema zemin rengi; Adım 10) | → |
 | AboutLibraries (lisanslar) | Uygulama içi lisans ekranı, elle tutulan liste (yalnız GRDB, MIT; karar Adım 09) | → |
 | `sh.calvin.reorderable` (sürükle-bırak) | SwiftUI `onMove` / `draggable` + erişilebilirlik eylemleri | → |
 | SAF `CreateDocument` (CSV) | `fileExporter` / `ShareLink` | → |
-| R8 + resource shrink, imzalı APK, keystore + 4 secret | Release build; GitHub Release'te simülatör derlemesi + GIF (karar 12-06; TestFlight yok) | → |
+| R8 + resource shrink, imzalı APK, keystore + 4 secret | Release build; `v*` tag → `release.yml` (tag/sürüm kontrolü, tam CI, notlar CHANGELOG'dan) → GitHub Release'te ad-hoc imzalı simülatör derlemesi (secret yok) + README'de GIF (karar 12-06; TestFlight yok; Adım 10) | → |
 | JUnit 4, Turbine, Robolectric, Compose UI test, MockK (kullanılmadı) | Swift Testing, `AsyncSequence` test yardımcıları, in-memory GRDB, XCUITest; mock kütüphanesi yok (fake'ler) | → |
 | ktlint 1.8 + detekt 1.23.8 | swift-format + SwiftLint | → |
 | GitHub Actions (ubuntu, JDK 21, SDK 37.1) | GitHub Actions (`xcode-27` runner, Xcode 27.2, XcodeGen/SwiftLint sabit sürüm) | → |

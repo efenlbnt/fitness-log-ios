@@ -22,6 +22,8 @@ struct WorkoutStartContent: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .readableContentWidth()
+        .animatesListChanges(state.routines?.map(\.id))
         .screenBackground()
         .navigationTitle(AppTab.workout.title)
         .toolbar {

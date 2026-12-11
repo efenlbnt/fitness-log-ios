@@ -136,6 +136,8 @@ struct RoutineEditorContent: View {
                 exercisesSection
             }
             .scrollContentBackground(.hidden)
+            .readableContentWidth()
+            .animatesListChanges(state.rows.map(\.id))
         }
     }
 

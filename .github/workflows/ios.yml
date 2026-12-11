@@ -4,6 +4,13 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Sürüm iş akışı (release.yml) aynı kontrolleri buradan çağırır.
+  workflow_call:
+    inputs:
+      upload-app:
+        description: Release derlemesinin ad-hoc imzalı simülatör .app'ini zip'leyip artifact olarak yükle.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -18,13 +25,16 @@ env:
   SIMULATOR_OS: "27.2"
   XCODEGEN_VERSION: "2.49.0"
   SWIFTLINT_VERSION: "0.65.1"
+  # UI testleri iki paralel işe bölünür (tek işte ~21 dk UI testi + 11 dk derleme 60 dk sınırına yaklaşıyordu). 1. parça
+  # bu sınıfları koşar; 2. parça geri kalan her şeyi (yeni eklenen sınıflar ve paket test paketleri dahil), böylece bir
+  # sınıf hiçbir parçaya düşmeden CI dışında kalamaz. Son koşu süreleriyle iki parça ~12'şer dk.
+  UI_TEST_SHARD_1: HistoryTests RoutineTests SettingsTests
 
 jobs:
-  build-test-lint:
+  lint-and-package-tests:
     # Xcode 27.x yalnızca `xcode-27` imajında var (macos-26 imajında Xcode 26.x).
     runs-on: xcode-27
-    # Simülatör testleri tek başına ~25 dk; derleme + ısınma ile ~45 dk.
-    timeout-minutes: 60
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
@@ -71,8 +81,55 @@ jobs:
       - name: Package tests
         run: swift test --package-path FitnessLogKit
 
+  ui-tests:
+    name: ui-tests (${{ matrix.shard }}/2)
+    runs-on: xcode-27
+    # Parça başına derleme ~11 dk + testler ~12 dk + açılış/ısınma ~3 dk.
+    timeout-minutes: 60
+    strategy:
+      # Bir parça düşünce diğeri iptal edilmesin: iki parçanın sonucu da görünsün.
+      fail-fast: false
+      matrix:
+        include:
+          - shard: 1
+            selection: only-testing
+          - shard: 2
+            selection: skip-testing
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          if [ ! -d "$XCODE_APP" ]; then
+            echo "::error::$XCODE_APP bulunamadı. Mevcut Xcode'lar:"
+            ls -d /Applications/Xcode*.app
+            exit 1
+          fi
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
+
+      - name: Install XcodeGen (pinned)
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o xcodegen.zip "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
+          unzip -q xcodegen.zip
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+
+      - name: Cache SwiftPM
+        uses: actions/cache@v4
+        with:
+          path: |
+            FitnessLogKit/.build/checkouts
+            FitnessLogKit/.build/repositories
+            ~/Library/Caches/org.swift.swiftpm
+          key: spm-sources-${{ runner.os }}-xcode27.2-${{ hashFiles('FitnessLogKit/Package.resolved') }}
+          restore-keys: spm-sources-${{ runner.os }}-xcode27.2-
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
       # Simülatör testlerden önce açılır ve hazır olması beklenir (xcodebuild'in açılış sırasında bağlantısı zaman aşımına
-      # uğruyordu). Lint/paket testleriyle paralel açmak makineyi yavaşlatıp işi uzattığı için bilerek sıralı.
+      # uğruyordu). Derlemeyle paralel açmak makineyi yavaşlatıp işi uzattığı için bilerek sıralı.
       - name: Boot simulator
         run: |
           UDID=$(xcrun simctl list devices available -j | python3 -c "
@@ -103,15 +160,27 @@ jobs:
 
       # `test` (not `test-without-building`): aynı DerivedData'yı kullandığı için yeniden derlemez; `test-without-building`
       # paket test paketlerinde "test runner timed out while preparing" veriyordu. Test başına süre sınırı: takılan bir
-      # UI testi tüm işi beklemek yerine birkaç dakikada düşürür.
-      - name: Test on simulator
+      # UI testi tüm işi beklemek yerine birkaç dakikada düşürür. `ProgressTests/testProgressScreenshots` yalnız
+      # docs/media görüntüleri içindir (doğrulamaları testSampleData...'nın alt kümesi): CI'da koşmaz.
+      - name: Test on simulator (shard ${{ matrix.shard }}/2)
         timeout-minutes: 30
+        shell: bash -euo pipefail {0}
+        env:
+          SELECTION: ${{ matrix.selection }}
         run: |
+          SELECTION_ARGS=()
+          for CLASS in $UI_TEST_SHARD_1; do
+            SELECTION_ARGS+=("-$SELECTION:FitnessLogUITests/$CLASS")
+          done
+          if [ "$SELECTION" = skip-testing ]; then
+            SELECTION_ARGS+=("-skip-testing:FitnessLogUITests/ProgressTests/testProgressScreenshots")
+          fi
           xcodebuild test \
             -project FitnessLog.xcodeproj \
             -scheme FitnessLog \
             -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" \
             -derivedDataPath build/DerivedData \
+            "${SELECTION_ARGS[@]}" \
             -parallel-testing-enabled NO \
             -test-timeouts-enabled YES \
             -default-test-execution-time-allowance 300 \
@@ -145,6 +214,8 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate
 
+      # Ad-hoc imza ("Sign to Run Locally", takım/secret yok): HealthKit yetkisi ikiliye gömülsün diye.
+      # CODE_SIGNING_ALLOWED=NO ile yetki bölümü hiç üretilmez ve yayınlanan derlemede Sağlık'a yazma çalışmaz.
       - name: Release build (no debug code)
         shell: bash -euo pipefail {0}
         run: |
@@ -154,7 +225,7 @@ jobs:
             -configuration Release \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build/DerivedDataRelease \
-            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGN_IDENTITY=-
           BIN=build/DerivedDataRelease/Build/Products/Release-iphonesimulator/FitnessLog.app/FitnessLog
           test -f "$BIN"
           SYMBOLS=$(nm "$BIN" | xcrun swift-demangle)
@@ -164,3 +235,33 @@ jobs:
             echo "::error::Debug code leaked into the release build"
             exit 1
           fi
+
+      # Gizlilik bildirimi paketin kökünde olmalı (App Store/Apple kuralı); sürüm bilgisi Info.plist'e üretilmiş olmalı.
+      - name: Check bundle contents
+        shell: bash -euo pipefail {0}
+        run: |
+          APP=build/DerivedDataRelease/Build/Products/Release-iphonesimulator/FitnessLog.app
+          plutil -lint "$APP/PrivacyInfo.xcprivacy"
+          # Simülatörde yetkiler imzada değil ikilinin __TEXT,__entitlements bölümündedir (codesign -d boş gösterir).
+          lipo "$APP/FitnessLog" -thin arm64 -output "$RUNNER_TEMP/FitnessLog-arm64"
+          segedit "$RUNNER_TEMP/FitnessLog-arm64" -extract __TEXT __entitlements "$RUNNER_TEMP/entitlements.plist"
+          /usr/libexec/PlistBuddy -c "Print :com.apple.developer.healthkit" "$RUNNER_TEMP/entitlements.plist" | grep -qx true \
+            || { echo "::error::HealthKit entitlement missing from release build"; exit 1; }
+          echo "Version $(plutil -extract CFBundleShortVersionString raw "$APP/Info.plist")" \
+            "($(plutil -extract CFBundleVersion raw "$APP/Info.plist"))"
+
+      # Yalnız release.yml çağırınca: GitHub Release'e eklenecek simülatör derlemesi. `ditto` paket yapısını korur.
+      - name: Zip app for release
+        if: inputs.upload-app
+        run: |
+          cd build/DerivedDataRelease/Build/Products/Release-iphonesimulator
+          ditto -c -k --norsrc --noextattr --noacl --keepParent FitnessLog.app "$GITHUB_WORKSPACE/FitnessLog-simulator.zip"
+
+      - name: Upload app
+        if: inputs.upload-app
+        uses: actions/upload-artifact@v4
+        with:
+          name: FitnessLog-simulator
+          path: FitnessLog-simulator.zip
+          if-no-files-found: error
+          retention-days: 7
