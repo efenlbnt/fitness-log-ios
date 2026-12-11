@@ -26,7 +26,7 @@ Gruplar sırayla yürür (A → B → C). Aynı gruptaki görevler paralel ajanl
 - [x] CSV Excel/Numbers/Sheets'te düzgün açılıyor (biçim ayrıştırıcıyla doğrulandı: BOM, CRLF, 14 sütun; makinede tablo uygulaması yok, elle açma kullanıcıda)
 - [x] Hatırlatıcı seçili günde geliyor, o gün antrenman başlatıldıysa gelmiyor (planlama ve atlama testlerle; gerçek bildirim teslimi gerçek uygulama verisine dokunmamak için simülatörde beklenmedi)
 - [x] Ekran görüntüleri `docs/media/09-*.png` (lb ekranı dahil)
-- [x] Lint, test ve build yeşil (yerelde ve CI'da) — CI commit sonrası
+- [x] Lint, test ve build yeşil (yerelde ve CI'da)
 - [x] `docs/PROGRESS.md` güncellendi
 
 ## Adım başında kullanıcıya sorulacak
