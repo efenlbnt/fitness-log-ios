@@ -5,18 +5,22 @@ import Testing
 
 @testable import UI
 
-/// Ayarlar'ın sağlık bölümü: gerçek `SetHealthSyncEnabled` ve fake'lerle. Senkronu açmanın etkisi kuyruktan
-/// (`enqueueAllFinished`) ve anahtardan okunur.
+/// Ayarlar ekranı: kullanıcı ayarları, hatırlatıcı, CSV dışa aktarma ve sağlık bölümü; gerçek use case'ler ve
+/// fake'lerle. Senkronu açmanın etkisi kuyruktan (`enqueueAllFinished`) ve anahtardan okunur.
+/// Şimdi: 1 Ocak 1970 perşembe 00:16 (UTC).
 @MainActor
 struct SettingsViewModelTests {
-    private let store = InMemoryStore()
-    private let gateway = FakeHealthGateway()
-    private let workouts: FakeWorkoutRepository
-    private let healthSync: FakeHealthSyncRepository
+    let store = InMemoryStore()
+    let gateway = FakeHealthGateway()
+    let workouts: FakeWorkoutRepository
+    let healthSync: FakeHealthSyncRepository
+    let settings = FakeSettingsRepository()
+    let reminders = FakeReminderScheduler()
+    let clock = AppClock.fixed(Date(timeIntervalSince1970: 1_000))
 
     init() {
         workouts = FakeWorkoutRepository(store: store)
-        healthSync = FakeHealthSyncRepository(store: store, clock: .fixed(Date(timeIntervalSince1970: 1_000)))
+        healthSync = FakeHealthSyncRepository(store: store, clock: clock)
     }
 
     private var authorizationRequests: Int {
@@ -25,7 +29,7 @@ struct SettingsViewModelTests {
 
     /// Senkronlanmış bitmiş antrenman: bitirmenin kuyruğa eklediği giriş temizlenir ki kuyruk yalnız ViewModel'in
     /// yaptığını göstersin.
-    private func finishedWorkout() async throws -> Int64 {
+    func finishedWorkout() async throws -> Int64 {
         let id = try await workouts.createWorkout(startedAt: Date(timeIntervalSince1970: 0), name: nil)
         try await workouts.finishWorkout(id: id, finishedAt: Date(timeIntervalSince1970: 60))
         for entry in healthSync.queued {
@@ -34,20 +38,37 @@ struct SettingsViewModelTests {
         return id
     }
 
-    /// ViewModel'i (gateway'in o anki izin durumuyla) kurar, anahtarı izlerken `body`'yi çalıştırır.
-    private func withViewModel(
+    /// ViewModel'i (gateway'in o anki izin durumuyla) kurar, anahtarı ve ayarları izlerken `body`'yi çalıştırır.
+    func withViewModel(
         healthSync: (any HealthSyncRepository)? = nil,
+        workoutRepository: (any WorkoutRepository)? = nil,
         _ body: (SettingsViewModel) async throws -> Void
     ) async throws {
-        let viewModel = SettingsViewModel(gateway: gateway, healthSync: healthSync ?? self.healthSync)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let viewModel = SettingsViewModel(
+            gateway: gateway,
+            healthSync: healthSync ?? self.healthSync,
+            settingsRepository: settings,
+            reminderScheduler: reminders,
+            workoutRepository: workoutRepository ?? workouts,
+            clock: clock,
+            calendar: calendar,
+            locale: Locale(identifier: "en_US")
+        )
         let observing = Task { await viewModel.observeSyncEnabled() }
-        defer { observing.cancel() }
+        let observingSettings = Task { await viewModel.observeSettings() }
+        defer {
+            observing.cancel()
+            observingSettings.cancel()
+        }
         try await body(viewModel)
     }
 
-    private func send(_ event: SettingsUiEvent, to viewModel: SettingsViewModel) async {
+    func send(_ event: SettingsUiEvent, to viewModel: SettingsViewModel) async {
         viewModel.onEvent(event)
         await viewModel.lastUpdate?.value
+        await viewModel.lastTask?.value
     }
 
     @Test func unsupportedDeviceHidesTheSection() async throws {

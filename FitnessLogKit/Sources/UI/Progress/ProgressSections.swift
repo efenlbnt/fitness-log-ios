@@ -10,6 +10,7 @@ struct ProgressSummary: View {
     let streak: WeeklyStreak
 
     @Environment(\.locale) private var locale
+    @Environment(\.weightUnit) private var weightUnit
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -26,7 +27,8 @@ struct ProgressSummary: View {
         }
         .accessibilityIdentifier("progress.summary.workouts")
         SummaryTile(title: Text("progress.summary.volume", bundle: .module)) {
-            progressKgText(DisplayNumberFormat.volume(thisWeek.volumeKg, locale: locale))
+            progressWeightText(
+                DisplayNumberFormat.volume(weightUnit.fromKg(thisWeek.volumeKg), locale: locale), unit: weightUnit)
         }
         .accessibilityIdentifier("progress.summary.volume")
         SummaryTile(
@@ -70,6 +72,7 @@ struct WeeklyVolumeChart: View {
     let weeks: [WeekVolume]
 
     @Environment(\.locale) private var locale
+    @Environment(\.weightUnit) private var weightUnit
 
     var body: some View {
         if weeks.allSatisfy({ $0.volumeKg == 0 }) {
@@ -79,11 +82,15 @@ struct WeeklyVolumeChart: View {
                 let weekText = week.weekStart.formatted(.dateTime.month(.wide).day().locale(locale))
                 BarMark(
                     x: .value(Text("progress.chart.week", bundle: .module), week.weekStart, unit: .weekOfYear),
-                    y: .value(Text("progress.chart.volume", bundle: .module), week.volumeKg)
+                    y: .value(
+                        Text("progress.chart.volume \(weightUnit.symbol)", bundle: .module),
+                        weightUnit.fromKg(week.volumeKg))
                 )
                 .foregroundStyle(Palette.accent)
                 .accessibilityLabel(Text("progress.volumeChart.week \(weekText)", bundle: .module))
-                .accessibilityValue(progressKgText(DisplayNumberFormat.volume(week.volumeKg, locale: locale)))
+                .accessibilityValue(
+                    progressWeightText(
+                        DisplayNumberFormat.volume(weightUnit.fromKg(week.volumeKg), locale: locale), unit: weightUnit))
             }
             .frame(height: chartHeight)
             .padding(.vertical, 8)
@@ -97,8 +104,8 @@ struct WeeklyVolumeChart: View {
 
     /// "Son 12 hafta, en yüksek 2.250 kg".
     private var summary: Text {
-        let highest = DisplayNumberFormat.volume(weeks.map(\.volumeKg).max() ?? 0, locale: locale)
-        return Text("progress.volumeChart.summary \(weeks.count) \(highest)", bundle: .module)
+        let highest = DisplayNumberFormat.volume(weightUnit.fromKg(weeks.map(\.volumeKg).max() ?? 0), locale: locale)
+        return Text("progress.volumeChart.summary \(weeks.count) \(highest) \(weightUnit.symbol)", bundle: .module)
     }
 }
 
@@ -108,6 +115,7 @@ struct OneRepMaxSection: View {
     let onEvent: (ProgressUiEvent) -> Void
 
     @Environment(\.locale) private var locale
+    @Environment(\.weightUnit) private var weightUnit
 
     var body: some View {
         Section {
@@ -158,18 +166,25 @@ struct OneRepMaxSection: View {
             Chart(points, id: \.workoutId) { point in
                 LineMark(
                     x: .value(Text("progress.chart.date", bundle: .module), point.date),
-                    y: .value(Text("progress.chart.oneRepMax", bundle: .module), point.oneRepMaxKg)
+                    y: .value(
+                        Text("progress.chart.oneRepMax \(weightUnit.symbol)", bundle: .module),
+                        weightUnit.fromKg(point.oneRepMaxKg))
                 )
                 .foregroundStyle(Palette.accent)
                 // Noktalar zaten okunur; çizgi VoiceOver'da tekrar etmesin.
                 .accessibilityHidden(true)
                 PointMark(
                     x: .value(Text("progress.chart.date", bundle: .module), point.date),
-                    y: .value(Text("progress.chart.oneRepMax", bundle: .module), point.oneRepMaxKg)
+                    y: .value(
+                        Text("progress.chart.oneRepMax \(weightUnit.symbol)", bundle: .module),
+                        weightUnit.fromKg(point.oneRepMaxKg))
                 )
                 .foregroundStyle(Palette.accent)
                 .accessibilityLabel(Text(point.date.formatted(.dateTime.day().month(.wide).year().locale(locale))))
-                .accessibilityValue(progressKgText(DisplayNumberFormat.estimate(point.oneRepMaxKg, locale: locale)))
+                .accessibilityValue(
+                    progressWeightText(
+                        DisplayNumberFormat.estimate(weightUnit.fromKg(point.oneRepMaxKg), locale: locale),
+                        unit: weightUnit))
             }
             .chartXScale(domain: overview.oneRepMaxDomain)
             .chartYScale(domain: .automatic(includesZero: false))
@@ -190,8 +205,9 @@ struct OneRepMaxSection: View {
     private func chartSummary(latest: OneRepMaxPoint) -> Text {
         let name = overview.exercises.first { $0.id == overview.selectedExerciseId }?.displayName ?? ""
         let range = Text(LocalizedStringKey(overview.range.key + ".description"), bundle: .module)
-        let value = DisplayNumberFormat.estimate(latest.oneRepMaxKg, locale: locale)
-        return Text("progress.oneRepMaxChart.summary \(name) \(range) \(value)", bundle: .module)
+        let value = DisplayNumberFormat.estimate(weightUnit.fromKg(latest.oneRepMaxKg), locale: locale)
+        return Text(
+            "progress.oneRepMaxChart.summary \(name) \(range) \(value) \(weightUnit.symbol)", bundle: .module)
     }
 }
 
@@ -206,14 +222,18 @@ struct RecordRow: View {
     let record: RecordValue
 
     @Environment(\.locale) private var locale
+    @Environment(\.weightUnit) private var weightUnit
 
     var body: some View {
         LabeledContent {
             VStack(alignment: .trailing, spacing: 2) {
-                progressKgText(DisplayNumberFormat.recordValue(record.valueKg, type: type, locale: locale))
-                    .font(.body.weight(.semibold))
-                    .monospacedDigit()
-                    .foregroundStyle(.primary)
+                progressWeightText(
+                    DisplayNumberFormat.recordValue(weightUnit.fromKg(record.valueKg), type: type, locale: locale),
+                    unit: weightUnit
+                )
+                .font(.body.weight(.semibold))
+                .monospacedDigit()
+                .foregroundStyle(.primary)
                 Text(record.achievedAt, format: .dateTime.day().month(.abbreviated).year())
                     .font(.caption)
             }

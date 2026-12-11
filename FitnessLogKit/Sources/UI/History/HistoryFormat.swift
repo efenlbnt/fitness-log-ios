@@ -11,11 +11,11 @@ enum HistoryFormat {
             .formatted(.units(allowed: [.hours, .minutes], width: .abbreviated).locale(locale))
     }
 
-    /// "4.250 kg" / "4,250 kg": sayı `DisplayNumberFormat.volume`'dan (tam sayı, yarım yukarı, locale'e göre gruplu).
-    static func volume(_ volumeKg: Double, locale: Locale) -> String {
-        String(
-            localized: "history.volume \(DisplayNumberFormat.volume(volumeKg, locale: locale))", bundle: .module,
-            locale: locale)
+    /// "4.250 kg" / "4,250 kg" / "9,370 lb": `unit` biriminde; sayı `DisplayNumberFormat.volume`'dan (tam sayı, yarım
+    /// yukarı, locale'e göre gruplu).
+    static func volume(_ volumeKg: Double, unit: WeightUnit, locale: Locale) -> String {
+        let number = DisplayNumberFormat.volume(unit.fromKg(volumeKg), locale: locale)
+        return String(localized: "history.volume \(number) \(unit.symbol)", bundle: .module, locale: locale)
     }
 
     /// Adsız antrenmanın varsayılan başlığı.

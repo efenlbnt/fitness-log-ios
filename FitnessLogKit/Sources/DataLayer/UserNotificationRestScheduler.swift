@@ -54,6 +54,8 @@ protocol NotificationCenterClient: Sendable {
     func add(_ request: UNNotificationRequest)
     func removePendingNotificationRequests(withIdentifiers identifiers: [String])
     func removeDeliveredNotifications(withIdentifiers identifiers: [String])
+    func pendingNotificationIdentifiers() async -> [String]
+    func setNotificationCategories(_ categories: Set<UNNotificationCategory>)
 }
 
 extension UNUserNotificationCenter: NotificationCenterClient {
@@ -63,5 +65,9 @@ extension UNUserNotificationCenter: NotificationCenterClient {
 
     func add(_ request: UNNotificationRequest) {
         add(request, withCompletionHandler: nil)
+    }
+
+    func pendingNotificationIdentifiers() async -> [String] {
+        await pendingNotificationRequests().map(\.identifier)
     }
 }

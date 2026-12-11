@@ -15,6 +15,10 @@ public struct AppDependencies {
     /// Ayarlar'daki sağlık bölümü bu ikisiyle çalışır; biri `nil` ise bölüm gösterilmez (preview, testler).
     public let healthGateway: (any HealthGateway)?
     public let healthSync: (any HealthSyncRepository)?
+    /// Ayarlar ekranı bunlarla çalışır; hatırlatıcı açılırken bildirim izni `reminderScheduler` üzerinden istenir.
+    /// `nil` = preview, testler.
+    public let settingsRepository: (any SettingsRepository)?
+    public let reminderScheduler: (any ReminderScheduler)?
     #if DEBUG
         /// Yalnızca debug: Ayarlar'daki "Geliştirici" bölümünün örnek veri işlemleri; `nil` = bölüm gösterilmez.
         /// Init dışında atanır ki mevcut kurulumlar (preview, testler) değişmesin.
@@ -29,7 +33,9 @@ public struct AppDependencies {
         restTimer: RestTimer,
         restNotificationScheduler: any RestNotificationScheduler,
         healthGateway: (any HealthGateway)? = nil,
-        healthSync: (any HealthSyncRepository)? = nil
+        healthSync: (any HealthSyncRepository)? = nil,
+        settingsRepository: (any SettingsRepository)? = nil,
+        reminderScheduler: (any ReminderScheduler)? = nil
     ) {
         self.clock = clock
         self.exerciseRepository = exerciseRepository
@@ -39,6 +45,8 @@ public struct AppDependencies {
         self.restNotificationScheduler = restNotificationScheduler
         self.healthGateway = healthGateway
         self.healthSync = healthSync
+        self.settingsRepository = settingsRepository
+        self.reminderScheduler = reminderScheduler
     }
 }
 

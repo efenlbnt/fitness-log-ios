@@ -123,8 +123,10 @@ final class ProgressTests: XCTestCase {
     /// Ayarlar → Generate sample data → onay → sonuç mesajı.
     private func generateSampleData() {
         app.tabBars.buttons.element(boundBy: 4).tap()  // Ayarlar (bkz. LaunchTests)
+        XCTAssertTrue(anyElement("settingsScreen").waitForExistence(timeout: 5))
+        // "Geliştirici" bölümü listenin en altında.
         let generate = app.buttons["settings.generateSampleData"]
-        XCTAssertTrue(generate.waitForExistence(timeout: 5))
+        scrollTo(generate)
         generate.tap()
         // Onay diyaloğundaki düğme erişilebilirlik ağacında iki kez görünüyor: ilki.
         let confirm = app.buttons["settings.generateSampleData.confirm"].firstMatch

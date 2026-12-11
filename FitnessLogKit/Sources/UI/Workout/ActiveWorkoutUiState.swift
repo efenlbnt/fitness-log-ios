@@ -105,4 +105,6 @@ enum ActiveWorkoutUiEvent {
     case messageShown(id: Int)
     /// Rekor kutlaması kapatıldı; ardından "Antrenman kaydedildi" mesajı gösterilir.
     case celebrationDismissed
+    /// Ağırlık birimi (ayar) değişti veya ekran ilk kez göründü: ağırlık metinleri yeniden yazılır, kaydedilmez.
+    case weightUnitChanged(WeightUnit)
 }

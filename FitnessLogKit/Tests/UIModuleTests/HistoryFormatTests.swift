@@ -10,10 +10,12 @@ struct HistoryFormatTests {
     private let turkish = Locale(identifier: "tr_TR")
 
     @Test func volumeIsRoundedHalfUpAndGroupedByLocale() {
-        #expect(HistoryFormat.volume(4_249.5, locale: english) == "4,250 kg")
-        #expect(HistoryFormat.volume(4_249.49, locale: english) == "4,249 kg")
-        #expect(HistoryFormat.volume(4_250, locale: turkish) == "4.250 kg")
-        #expect(HistoryFormat.volume(0.5, locale: english) == "1 kg")
+        #expect(HistoryFormat.volume(4_249.5, unit: .kg, locale: english) == "4,250 kg")
+        #expect(HistoryFormat.volume(4_249.49, unit: .kg, locale: english) == "4,249 kg")
+        #expect(HistoryFormat.volume(4_250, unit: .kg, locale: turkish) == "4.250 kg")
+        #expect(HistoryFormat.volume(0.5, unit: .kg, locale: english) == "1 kg")
+        // lb'de hacim aynı toplamın lb karşılığı: 1.000 kg = 2.204,62 lb → 2.205.
+        #expect(HistoryFormat.volume(1_000, unit: .lb, locale: english) == "2,205 lb")
     }
 
     @Test func durationIsRoundedDownToWholeMinutes() {

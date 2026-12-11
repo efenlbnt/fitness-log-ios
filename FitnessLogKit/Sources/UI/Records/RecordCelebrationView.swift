@@ -85,6 +85,7 @@ private struct RecordBadge: View {
     let badge: RecordBadgeUi
 
     @Environment(\.locale) private var locale
+    @Environment(\.weightUnit) private var weightUnit
 
     var body: some View {
         HStack(spacing: 16) {
@@ -94,9 +95,12 @@ private struct RecordBadge: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: badge.exerciseName)
                     .font(.headline)
-                Text("record.badge.value \(badge.type.title) \(value(badge.valueKg))", bundle: .module)
-                    .font(.subheadline)
-                Text("record.badge.previous \(value(badge.previousKg))", bundle: .module)
+                Text(
+                    "record.badge.value \(badge.type.title) \(value(badge.valueKg)) \(weightUnit.symbol)",
+                    bundle: .module
+                )
+                .font(.subheadline)
+                Text("record.badge.previous \(value(badge.previousKg)) \(weightUnit.symbol)", bundle: .module)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -109,8 +113,9 @@ private struct RecordBadge: View {
         .accessibilityIdentifier("recordCelebration.badge")
     }
 
+    /// Seçili birimde, türünün biçimiyle.
     private func value(_ valueKg: Double) -> String {
-        DisplayNumberFormat.recordValue(valueKg, type: badge.type, locale: locale)
+        DisplayNumberFormat.recordValue(weightUnit.fromKg(valueKg), type: badge.type, locale: locale)
     }
 }
 
@@ -144,6 +149,7 @@ private struct RecordBadge: View {
     #Preview("Celebration · Dark") {
         if let previewCelebration {
             RecordCelebrationView(celebration: previewCelebration, showsConfetti: true, onClose: {})
+                .environment(\.weightUnit, .lb)
                 .preferredColorScheme(.dark)
         }
     }

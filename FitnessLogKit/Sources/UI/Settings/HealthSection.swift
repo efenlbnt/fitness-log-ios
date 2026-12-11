@@ -1,9 +1,5 @@
 import SwiftUI
 
-#if canImport(UIKit)
-    import UIKit
-#endif
-
 /// Ayarlar'daki Apple Sağlık bölümü: senkron anahtarı ve gerekirse "İzin gerekli" kartı (spec §9 "Ayarlar UI").
 struct HealthSection: View {
     let state: HealthSectionUi
@@ -83,14 +79,5 @@ private struct HealthPermissionCardView: View {
         // Varsayılan beyaz yazı koyu moddaki açık vurgu zemininde okunmuyor.
         .foregroundStyle(Palette.onAccent)
         .accessibilityIdentifier(identifier)
-    }
-
-    /// Uygulamanın sistem Ayarları sayfası; `swift test`'in derlendiği macOS'ta yok.
-    private var appSettingsURL: URL? {
-        #if canImport(UIKit)
-            URL(string: UIApplication.openSettingsURLString)
-        #else
-            nil
-        #endif
     }
 }

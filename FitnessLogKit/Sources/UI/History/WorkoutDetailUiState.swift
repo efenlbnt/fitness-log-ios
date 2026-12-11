@@ -121,4 +121,7 @@ enum WorkoutDetailUiEvent {
     case saveAsRoutineConfirmed
     case saveAsRoutineDismissed
     case messageDismissed(id: Int)
+    /// Ağırlık birimi (ayar) değişti veya ekran ilk kez göründü: açık düzenleyicinin ağırlık metinleri yeniden
+    /// yazılır, kaydedilmez.
+    case weightUnitChanged(WeightUnit)
 }

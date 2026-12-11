@@ -1,10 +1,10 @@
 import Domain
 import SwiftUI
 
-/// Ayarlar sekmesi (route): ViewModel'i kurar, sağlık anahtarını izler, izin durumunu ekran her göründüğünde ve
-/// uygulama her öne geldiğinde yeniletir. Debug derlemesinde altta "Geliştirici" bölümü de görünür.
+/// Ayarlar sekmesi (route): ViewModel'i kurar, ayarları ve sağlık anahtarını izler, izin durumlarını ekran her
+/// göründüğünde ve uygulama her öne geldiğinde yeniletir. Debug derlemesinde altta "Geliştirici" bölümü de görünür.
 struct SettingsScreen: View {
-    /// Kompozisyon kökü sağlık bağımlılıklarını vermediyse `nil`: sağlık bölümü gösterilmez.
+    /// Kompozisyon kökü ayar ve sağlık bağımlılıklarını vermediyse (preview) `nil`: yalnız "Geliştirici" görünür.
     @State private var viewModel: SettingsViewModel?
     private let dependencies: AppDependencies
     #if DEBUG
@@ -15,14 +15,26 @@ struct SettingsScreen: View {
     @Environment(\.scenePhase) private var scenePhase
 
     init(dependencies: AppDependencies) {
-        if let gateway = dependencies.healthGateway, let healthSync = dependencies.healthSync {
-            _viewModel = State(initialValue: SettingsViewModel(gateway: gateway, healthSync: healthSync))
+        if let gateway = dependencies.healthGateway, let healthSync = dependencies.healthSync,
+            let settingsRepository = dependencies.settingsRepository,
+            let reminderScheduler = dependencies.reminderScheduler
+        {
+            _viewModel = State(
+                initialValue: SettingsViewModel(
+                    gateway: gateway,
+                    healthSync: healthSync,
+                    settingsRepository: settingsRepository,
+                    reminderScheduler: reminderScheduler,
+                    workoutRepository: dependencies.workoutRepository,
+                    clock: dependencies.clock
+                )
+            )
         }
         self.dependencies = dependencies
     }
 
     var body: some View {
-        SettingsContent(state: viewModel?.uiState ?? SettingsUiState()) {
+        SettingsContent(state: viewModel?.uiState ?? SettingsUiState(), appVersion: Self.appVersion) {
             viewModel?.onEvent($0)
         } developer: {
             #if DEBUG
@@ -34,6 +46,7 @@ struct SettingsScreen: View {
                 }
             #endif
         }
+        .task { await viewModel?.observeSettings() }
         .task { await viewModel?.observeSyncEnabled() }
         .onAppear { viewModel?.onEvent(.screenActive) }
         .onChange(of: scenePhase) { _, phase in
@@ -45,28 +58,57 @@ struct SettingsScreen: View {
             }
         #endif
     }
+
+    /// "1.0 (1)": `CFBundleShortVersionString` (`CFBundleVersion`); okunamazsa boş.
+    private static var appVersion: String {
+        let info = Bundle.main.infoDictionary
+        guard let version = info?["CFBundleShortVersionString"] as? String else { return "" }
+        guard let build = info?["CFBundleVersion"] as? String else { return version }
+        return "\(version) (\(build))"
+    }
 }
 
-/// Ayarlar'ın stateless içeriği: sistem ayarları gibi gruplu liste; `developer` en altta.
+/// Ayarlar'ın stateless içeriği: sistem ayarları gibi gruplu liste (Birimler, Görünüm, Dil, Antrenman, Hatırlatıcı,
+/// Sağlık, Veri, Hakkında); `developer` en altta. Hazırlanan CSV'yi kaydetme penceresi de buradan açılır.
 struct SettingsContent<Developer: View>: View {
     let state: SettingsUiState
+    let appVersion: String
     let onEvent: (SettingsUiEvent) -> Void
     let developer: Developer
 
+    @Environment(\.openURL) private var openURL
+
     init(
         state: SettingsUiState,
+        appVersion: String = "",
         onEvent: @escaping (SettingsUiEvent) -> Void,
         @ViewBuilder developer: () -> Developer = { EmptyView() }
     ) {
         self.state = state
+        self.appVersion = appVersion
         self.onEvent = onEvent
         self.developer = developer()
     }
 
     var body: some View {
         List {
+            if let settings = state.settings {
+                UnitsSection(unit: settings.weightUnit, onEvent: onEvent)
+                AppearanceSection(theme: settings.theme, onEvent: onEvent)
+                LanguageSection()
+                WorkoutPreferencesSection(
+                    defaultRestSec: settings.defaultRestSec,
+                    weeklyStreakTargetDays: settings.weeklyStreakTargetDays,
+                    onEvent: onEvent
+                )
+                ReminderSection(reminder: settings.reminder, onEvent: onEvent)
+            }
             if let health = state.health {
                 HealthSection(state: health, onEvent: onEvent)
+            }
+            if state.settings != nil {
+                DataSection(isExporting: state.isExporting, onEvent: onEvent)
+                AboutSection(appVersion: appVersion)
             }
             developer
         }
@@ -76,16 +118,56 @@ struct SettingsContent<Developer: View>: View {
         // Toast'tan önce: dıştaki tanımlayıcı toast'un "toastMessage" tanımlayıcısını ezmesin.
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("settingsScreen")
-        .toast(state.message.map { localized($0.kind.titleKey) }, id: state.message?.id) {
+        .toast(
+            state.message.map(\.kind.text),
+            id: state.message?.id,
+            // Eylemli mesaj zamanla kapanmaz (WCAG zaman sınırı); kapatma düğmesi veya kaydırma ile kapanır.
+            duration: state.message?.kind == .notificationPermissionDenied ? nil : .seconds(3),
+            action: openSettingsAction
+        ) {
             onEvent(.messageDismissed(id: $0))
+        }
+        .fileExporter(
+            // Pencere kapanınca sonuç `onCompletion` / `onCancellation` ile gelir.
+            isPresented: Binding(get: { state.pendingExport != nil }, set: { _ in }),
+            document: state.pendingExport.map { CsvDocument(data: $0.data) },
+            contentTypes: [.commaSeparatedText],
+            defaultFilename: state.pendingExport?.fileName
+        ) { result in
+            switch result {
+            case .success: onEvent(.exportSaved)
+            case .failure(let error): onEvent(.exportFailed(String(describing: error)))
+            }
+        } onCancellation: {
+            onEvent(.exportCancelled)
+        }
+    }
+}
+
+extension SettingsContent {
+    /// "Bildirimlere izin ver" mesajındaki "Ayarlar" eylemi; basınca mesaj kapanır, sistem Ayarları açılır.
+    fileprivate var openSettingsAction: ToastAction? {
+        guard let message = state.message, message.kind == .notificationPermissionDenied, let appSettingsURL else {
+            return nil
+        }
+        return ToastAction(
+            label: localized("settings.reminder.permission.openSettings"),
+            accessibilityIdentifier: "settings.reminder.openSettings"
+        ) {
+            onEvent(.messageDismissed(id: message.id))
+            openURL(appSettingsURL)
         }
     }
 }
 
 extension SettingsMessage.Kind {
-    fileprivate var titleKey: String {
+    /// Toast metni.
+    fileprivate var text: String {
         switch self {
-        case .genericError: "error.generic"
+        case .genericError: localized("error.generic")
+        case .exported(let workoutCount) where workoutCount == 0: localized("settings.export.empty")
+        case .exported(let workoutCount): String(localized: "settings.export.done \(workoutCount)", bundle: .module)
+        case .notificationPermissionDenied: localized("settings.reminder.permission.denied")
         }
     }
 }
@@ -194,6 +276,35 @@ extension SettingsMessage.Kind {
     /// Sağlık bölümünün bir durumu; `nil` = cihaz desteklemiyor (bölüm gizli).
     @MainActor private func healthPreview(_ health: HealthSectionUi?) -> some View {
         NavigationStack { SettingsContent(state: SettingsUiState(health: health)) { _ in } }
+    }
+
+    /// Bütün bölümler; hatırlatıcı açık, lb ve koyu tema seçili, bildirim izni reddedildi mesajı açık.
+    @MainActor private var allSectionsPreview: some View {
+        let settings = UserSettings(
+            weightUnit: .lb, theme: .dark, defaultRestSec: 120, weeklyStreakTargetDays: 3,
+            reminder: ReminderSettings(isEnabled: true, days: [.monday, .wednesday, .friday]))
+        let state = SettingsUiState(
+            settings: settings, health: HealthSectionUi(isSyncEnabled: true),
+            message: SettingsMessage(kind: .notificationPermissionDenied, id: 1))
+        return NavigationStack { SettingsContent(state: state, appVersion: "1.0 (1)") { _ in } }
+    }
+
+    #Preview("All sections · Light") {
+        allSectionsPreview
+    }
+
+    #Preview("All sections · Dark") {
+        allSectionsPreview
+            .preferredColorScheme(.dark)
+    }
+
+    #Preview("Reminder off · Light") {
+        NavigationStack { SettingsContent(state: SettingsUiState(settings: UserSettings())) { _ in } }
+    }
+
+    #Preview("Reminder off · Dark") {
+        NavigationStack { SettingsContent(state: SettingsUiState(settings: UserSettings())) { _ in } }
+            .preferredColorScheme(.dark)
     }
 
     #Preview("Developer · Light") {

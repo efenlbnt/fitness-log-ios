@@ -11,12 +11,15 @@ struct WorkoutScreen: View {
     @State private var editorRoute: RoutineEditorRoute?
     private let dependencies: AppDependencies
 
+    @Environment(\.weightUnit) private var weightUnit
+
     init(dependencies: AppDependencies) {
         _activeViewModel = State(
             initialValue: ActiveWorkoutViewModel(
                 repository: dependencies.workoutRepository,
                 clock: dependencies.clock,
-                restTimer: dependencies.restTimer
+                restTimer: dependencies.restTimer,
+                settingsRepository: dependencies.settingsRepository
             )
         )
         _startViewModel = State(
@@ -63,6 +66,7 @@ struct WorkoutScreen: View {
             .navigationDestination(item: $editorRoute) { route in
                 RoutineEditorScreen(route: route, dependencies: dependencies)
             }
+            .onChange(of: weightUnit, initial: true) { _, unit in activeViewModel.onEvent(.weightUnitChanged(unit)) }
             .task { await activeViewModel.observeActiveWorkout() }
             .task { await startViewModel.observeRoutines() }
     }

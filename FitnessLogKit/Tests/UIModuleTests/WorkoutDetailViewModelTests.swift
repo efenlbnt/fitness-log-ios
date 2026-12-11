@@ -7,7 +7,7 @@ import Testing
 
 /// Gözlenen detay ViewModel'i; gözlem test sonunda iptal edilir.
 @MainActor
-private struct LoadedDetail {
+struct LoadedDetail {
     let viewModel: WorkoutDetailViewModel
     let workoutId: Int64
     let observation: Task<Void, Never>
@@ -16,11 +16,11 @@ private struct LoadedDetail {
 /// Antrenman detayı: görüntüleme, silme isteği, rutin olarak kaydetme ve düzenleme.
 @MainActor
 struct WorkoutDetailViewModelTests {
-    private let store = InMemoryStore()
-    private let exercises: FakeExerciseRepository
-    private let workouts: FakeWorkoutRepository
-    private let routines: FakeRoutineRepository
-    private let stub: StubWorkoutRepository
+    let store = InMemoryStore()
+    let exercises: FakeExerciseRepository
+    let workouts: FakeWorkoutRepository
+    let routines: FakeRoutineRepository
+    let stub: StubWorkoutRepository
 
     init() {
         exercises = FakeExerciseRepository(store: store)
@@ -30,7 +30,7 @@ struct WorkoutDetailViewModelTests {
     }
 
     /// "Push": Bench Press 100×5 + 61.23496995×8 ve Plank 60 sn; gözlenen ViewModel ve antrenman id'si.
-    private func makeLoadedViewModel() async throws -> LoadedDetail {
+    func makeLoadedViewModel() async throws -> LoadedDetail {
         let benchId = try await addLibraryExercise("Bench Press", to: exercises)
         let plankId = try await addLibraryExercise("Plank", type: .duration, to: exercises)
         let id = try await addFinishedWorkout(
@@ -48,7 +48,7 @@ struct WorkoutDetailViewModelTests {
         return LoadedDetail(viewModel: viewModel, workoutId: id, observation: observation)
     }
 
-    private func stored(_ id: Int64) async throws -> Workout? {
+    func stored(_ id: Int64) async throws -> Workout? {
         try await currentValue(workouts.observeWorkout(id: id))
     }
 
@@ -294,7 +294,7 @@ struct WorkoutDetailViewModelTests {
     }
 
     /// Düzenlemeyi başlatır; alanlar kayıtlı değerlerle dolar.
-    private func startEditing(_ viewModel: WorkoutDetailViewModel) throws -> WorkoutEditUi {
+    func startEditing(_ viewModel: WorkoutDetailViewModel) throws -> WorkoutEditUi {
         viewModel.onEvent(.editTapped)
         let edit = try #require(viewModel.uiState.edit)
         #expect(viewModel.inputs[edit.exercises[0].sets[1].id]?.weight == "61.23")

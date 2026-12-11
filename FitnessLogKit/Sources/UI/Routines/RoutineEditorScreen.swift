@@ -184,6 +184,9 @@ private struct RoutineExerciseRowView: View {
     let canMoveDown: Bool
     let onEvent: (RoutineEditorUiEvent) -> Void
 
+    /// Boş dinlenme alanının yer tutucusu: egzersize dinlenme yazılmazsa ayardaki varsayılan kullanılır.
+    @Environment(\.defaultRestSec) private var defaultRestSec
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(verbatim: row.name)
@@ -216,7 +219,7 @@ private struct RoutineExerciseRowView: View {
                     title: Text("routineEditor.rest", bundle: .module),
                     accessibilityLabel: Text("routineEditor.rest.a11y \(row.name)", bundle: .module),
                     text: row.rest,
-                    placeholder: String(RestTimerState.defaultRestSec),
+                    placeholder: String(defaultRestSec),
                     range: RoutineLimits.restSec,
                     isValid: row.isRestValid,
                     identifier: "routineEditor.rest"

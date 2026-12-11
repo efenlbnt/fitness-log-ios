@@ -17,6 +17,7 @@ struct SetTableHeader: View {
     let type: ExerciseType
     var isEditing = false
 
+    @Environment(\.weightUnit) private var weightUnit
     @ScaledMetric(relativeTo: .body) private var numberWidth = SetTableLayout.numberWidth
     @ScaledMetric(relativeTo: .body) private var fieldWidth = SetTableLayout.fieldWidth
     @ScaledMetric(relativeTo: .body) private var checkWidth = SetTableLayout.checkWidth
@@ -48,9 +49,10 @@ struct SetTableHeader: View {
         .accessibilityHidden(true)  // Her alanın kendi etiketi var.
     }
 
+    /// Birim etiketi: "kg" / "lb"; vücut ağırlığında ek ağırlık "+kg".
     private var weightColumnTitle: Text {
         type == .bodyweightReps
-            ? Text("set.column.addedWeight", bundle: .module) : Text("set.column.weight", bundle: .module)
+            ? Text("set.column.addedWeight \(weightUnit.symbol)", bundle: .module) : Text(verbatim: weightUnit.symbol)
     }
 }
 
@@ -72,6 +74,7 @@ struct SetRow: View {
     let onToggleComplete: () -> Void
 
     @Environment(\.locale) private var locale
+    @Environment(\.weightUnit) private var weightUnit
     @ScaledMetric(relativeTo: .body) private var numberWidth = SetTableLayout.numberWidth
     @ScaledMetric(relativeTo: .body) private var fieldWidth = SetTableLayout.fieldWidth
     @ScaledMetric(relativeTo: .body) private var checkWidth = SetTableLayout.checkWidth
@@ -98,22 +101,24 @@ struct SetRow: View {
         }
     }
 
-    private var previousText: Text { setValuesText(previous, type: type, locale: locale) }
+    private var previousText: Text { setValuesText(previous, type: type, unit: weightUnit, locale: locale) }
 }
 
-/// Setin değerleri tipine göre: "80 kg × 8", "+10 kg × 8", "8 tekrar" ya da "1:30"; değer yoksa "—". "Önceki" sütunu
-/// ve Geçmiş detayı kullanır.
-func setValuesText(_ set: WorkoutSet?, type: ExerciseType, locale: Locale) -> Text {
-    let weight = set?.weightKg.map { SetInputFormat.formatWeight($0, locale: locale) }
+/// Setin değerleri tipine göre, ağırlık `unit` biriminde: "80 kg × 8", "+10 kg × 8", "8 tekrar" ya da "1:30"; değer
+/// yoksa "—". "Önceki" sütunu ve Geçmiş detayı kullanır.
+func setValuesText(_ set: WorkoutSet?, type: ExerciseType, unit: WeightUnit, locale: Locale) -> Text {
+    let weight = set?.weightKg.map { SetInputFormat.formatWeight($0, unit: unit, locale: locale) }
     let reps = set?.reps
     switch type {
     case .duration:
         if let duration = set?.durationSec { return Text(verbatim: SetInputFormat.formatDuration(duration)) }
     case .weightReps:
-        if let weight, let reps { return Text("set.values.weightReps \(weight) \(reps)", bundle: .module) }
+        if let weight, let reps {
+            return Text("set.values.weightReps \(weight) \(unit.symbol) \(reps)", bundle: .module)
+        }
     case .bodyweightReps:
         if let weight, let reps, set?.weightKg ?? 0 > 0 {
-            return Text("set.values.addedWeightReps \(weight) \(reps)", bundle: .module)
+            return Text("set.values.addedWeightReps \(weight) \(unit.symbol) \(reps)", bundle: .module)
         }
         if let reps { return Text("set.values.reps \(reps)", bundle: .module) }
     }
@@ -161,13 +166,17 @@ private struct SetValueFields: View {
     let onTextChange: (SetField, String) -> Void
 
     @Environment(\.locale) private var locale
+    @Environment(\.weightUnit) private var weightUnit
 
     var body: some View {
         switch type {
         case .weightReps, .bodyweightReps:
-            field(.weight, placeholder: hint?.weightKg.map { SetInputFormat.formatWeight($0, locale: locale) })
-                .frame(width: fieldWidth)
-                .frame(maxWidth: fieldWidth == nil ? .infinity : nil)
+            field(
+                .weight,
+                placeholder: hint?.weightKg.map { SetInputFormat.formatWeight($0, unit: weightUnit, locale: locale) }
+            )
+            .frame(width: fieldWidth)
+            .frame(maxWidth: fieldWidth == nil ? .infinity : nil)
             field(.reps, placeholder: hint?.reps.map(String.init))
                 .frame(width: fieldWidth)
                 .frame(maxWidth: fieldWidth == nil ? .infinity : nil)
@@ -192,8 +201,9 @@ private struct SetValueFields: View {
 
     private func label(for field: SetField) -> Text {
         switch field {
-        case .weight where type == .bodyweightReps: Text("set.field.addedWeight \(number)", bundle: .module)
-        case .weight: Text("set.field.weight \(number)", bundle: .module)
+        case .weight where type == .bodyweightReps:
+            Text("set.field.addedWeight \(number) \(weightUnit.symbol)", bundle: .module)
+        case .weight: Text("set.field.weight \(number) \(weightUnit.symbol)", bundle: .module)
         case .reps: Text("set.field.reps \(number)", bundle: .module)
         case .duration: Text("set.field.duration \(number)", bundle: .module)
         }
@@ -239,7 +249,7 @@ private struct CompleteSetButton: View {
             SetTableHeader(type: .weightReps)
             SetRow(
                 number: 1, type: .weightReps, previous: WorkoutSet(position: 0, weightKg: 80, reps: 8), hint: nil,
-                text: SetInputText(WorkoutSet(position: 0, weightKg: 82.5, reps: 8), locale: .current),
+                text: SetInputText(WorkoutSet(position: 0, weightKg: 82.5, reps: 8), unit: .kg, locale: .current),
                 missingFields: [], completed: true, identifierPrefix: "set.1.0", onTextChange: { _, _ in },
                 onToggleComplete: {})
             SetRow(
@@ -262,6 +272,7 @@ private struct CompleteSetButton: View {
                 hint: nil, text: SetInputText(), missingFields: [.reps], completed: false,
                 identifierPrefix: "set.1.0", onTextChange: { _, _ in }, onToggleComplete: {})
         }
+        .environment(\.weightUnit, .lb)
         .preferredColorScheme(.dark)
     }
 #endif

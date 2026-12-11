@@ -16,14 +16,14 @@ Durum: **=** aynı · **→** iOS karşılığıyla · **✕** iOS'ta geçersiz 
 | Room (+ exportSchema, AutoMigration, MigrationTestHelper) | GRDB `DatabaseMigrator` (isimli migration'lar) + migration testleri | → |
 | DataStore (ayarlar, tek örnek) | `UserDefaults` (tek sarmalayıcı) | → |
 | Vico 3.4 | Swift Charts | → |
-| WorkManager (hatırlatıcı) | `UserNotifications` tekil planlı bildirimler (+ gerekirse `BGAppRefreshTask`) | → ? |
+| WorkManager (hatırlatıcı) | `UserNotifications`: önümüzdeki 14 gün için tekil `UNTimeIntervalNotificationTrigger` bildirimleri; açılış / ayar / aktif antrenman / saat dilimi ve saat değişiminde yeniden kurulur; `BGAppRefreshTask` yok (karar Adım 09: uygulama 2 haftadan uzun açılmazsa durur; uygulama açılmadan saat dilimi değişirse bir sonraki açılışa kadar eski mutlak anda çalar) | → |
 | AlarmManager (dinlenme bildirimi; exact/inexact) | `UNTimeIntervalNotificationTrigger` | → (exact izni ✕) |
 | Health Connect (`connect-client` 1.1.0, `WRITE_EXERCISE`) | HealthKit (`HKWorkout` paylaşım izni; `HKWorkoutBuilder`, sync id + version ile upsert — Adım 08'de simülatörde doğrulandı; izin reddinde anahtar açık kalıp kart gösterilir) | → |
 | AppCompat per-app locales, `locales_config.xml` | iOS uygulama başına dil ayarı + `Localizable.xcstrings` (karar 12-06) | → |
 | `strings.xml` (tr + en) | String Catalog (tr + en) | → |
 | Dynamic color (Android 12+) | Karşılığı yok; özel palet + accent color | ✕ |
 | Adaptive ikon, core-splashscreen | App Icon (açık/koyu/tinted), Launch Screen | → |
-| AboutLibraries (lisanslar) | Uygulama içi lisans ekranı (yöntem Adım 09) | → ? |
+| AboutLibraries (lisanslar) | Uygulama içi lisans ekranı, elle tutulan liste (yalnız GRDB, MIT; karar Adım 09) | → |
 | `sh.calvin.reorderable` (sürükle-bırak) | SwiftUI `onMove` / `draggable` + erişilebilirlik eylemleri | → |
 | SAF `CreateDocument` (CSV) | `fileExporter` / `ShareLink` | → |
 | R8 + resource shrink, imzalı APK, keystore + 4 secret | Release build; GitHub Release'te simülatör derlemesi + GIF (karar 12-06; TestFlight yok) | → |
@@ -78,13 +78,13 @@ Durum: **=** aynı · **→** iOS karşılığıyla · **✕** iOS'ta geçersiz 
 | 12-05 | Tetik kuralları, hatalar loglanır | Aynen; `os.Logger` | = Spec §9 |
 | 12-05 | Ayarlar listesi bileşenleri; HC NOT_SUPPORTED/NOT_INSTALLED; ON_RESUME; rationale activity | Gizli = ; NOT_INSTALLED ✕ (Sağlık sistemde); scenePhase; Info.plist metni | → Spec §9 |
 | 12-05 | Test emülatörü Pixel_6_API_34, `adb pm revoke` | iOS simülatörü + Sağlık uygulaması; izin sıfırlama `xcrun simctl privacy` | → |
-| 12-05 | CSV standardı, hatırlatıcı o gün atlanır, AboutLibraries, seri hedefi + uygulama içi dil | Aynen; lisans yöntemi ? (Adım 09); dil: iOS uygulama başına dil ayarı | Spec §10 |
+| 12-05 | CSV standardı, hatırlatıcı o gün atlanır, AboutLibraries, seri hedefi + uygulama içi dil | Aynen; lisans: elle tutulan liste (Adım 09); dil: iOS uygulama başına dil ayarı | Spec §10 |
 | 12-05 | Varsayılanlar (kg, tema, dinlenme seçenekleri, 18:00, bugün, 0 antrenman CSV) | Aynen (dinamik renk ✕) | = Spec §10 |
 | 12-05 | Ayar modeli (coerce, dil platformda, HC anahtarı ayrı) | Aynen | = Spec §10 |
 | 12-05 | Birim: tam katsayı, `LocalWeightUnit`, kaymasız giriş | Aynen; `Environment` değeri | = Spec §10 |
-| 12-05 | Locale: tek reaktif kaynak, 6 VM combine | Aynen | = Spec §10 |
+| 12-05 | Locale: tek reaktif kaynak, 6 VM combine | ✕ reaktif kaynak gerekmiyor: dil değişince iOS uygulamayı yeniden başlatır; metin/sıralama/tarih `Locale.current` / `\.locale`'den | → Spec §10 |
 | 12-05 | Tema: ayarlar okunmadan çizim yok, `UiModeManager`, `configChanges` | Kural = ; mekanizma ✕ (`preferredColorScheme`) | Spec §10 |
-| 12-05 | Hatırlatıcı: WorkManager, `nextReminderAt`, KEEP/REPLACE, saat dilimi receiver, kanal, izin | Saf hesap = ; tekil bildirim planlama; `NSSystemTimeZoneDidChange` | → Spec §10 |
+| 12-05 | Hatırlatıcı: WorkManager, `nextReminderAt`, KEEP/REPLACE, saat dilimi receiver, kanal, izin | Saf hesap = (`ReminderSchedule`, DST testli); 14 günlük tekil bildirim planlama; `NSSystemTimeZoneDidChange` + `significantTimeChange`; ayrı kategori; izin reddinde kapalı kalır + Ayarlar eylemli mesaj (Android gibi); ön planda hatırlatıcı gösterilir, yalnız dinlenme bildirimi bastırılır | → Spec §10 |
 | 12-05 | `@ApplicationScope` CoroutineScope, `localeFilters`, AboutLibraries ağ | Uygulama ömürlü `Task`'lar `AppContainer`'da; diğerleri ✕ | → |
 | 12-05 | CSV ayrıntıları (enjeksiyon, `Locale.ROOT`, sıra, görünen ad, IO'da yazma) | Aynen | = Spec §10 |
 | 12-05 | Adım 10: gerçek keystore, GIF, README İngilizce, backlog maddeleri adıma alındı | Dağıtım: GitHub Release + simülatör derlemesi; GIF simctl ile; README İngilizce = | Plan 10 |
@@ -136,7 +136,7 @@ Durum: **=** aynı · **→** iOS karşılığıyla · **✕** iOS'ta geçersiz 
 | HC: "verileri yönet" bağlantısı | B (Sağlık uygulamasını açma) |
 | HC: segmentler, kalori/hacim kayıtları | B |
 | Antrenmanın yapıldığı zone'u saklama | B |
-| AboutLibraries ağdan bağımsız | → Adım 09 lisans yöntemi kararında (ağsız olmalı) |
+| AboutLibraries ağdan bağımsız | → Adım 09: elle tutulan liste, ağsız |
 | Bildirim izni kaldırılınca Ayarlar'da uyarı | B |
 | `observeFinished*` ikincil sıralama | → Baştan (Spec §7) |
 | CSV'de gece yarısını geçen antrenman bitiş tarihi | B |

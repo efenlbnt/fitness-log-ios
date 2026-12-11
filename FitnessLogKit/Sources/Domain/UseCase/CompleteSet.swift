@@ -15,8 +15,8 @@ public enum CompleteSetResult: Sendable, Hashable {
 /// + tekrar, `bodyweightReps` tekrar (ağırlık isteğe bağlı ek ağırlık), `duration` süre. Tipin kullanmadığı
 /// alanlara dokunulmaz.
 ///
-/// Dinlenme sayacını başlatmak çağıranın işidir (`RestTimerState.restSec(for:)`). Tamamlamayı geri almanın
-/// kuralı yoktur: set `completed = false` ile doğrudan `WorkoutRepository.updateSet` ile kaydedilir.
+/// Dinlenme sayacını başlatmak çağıranın işidir (`RestTimerState.restSec(for:defaultRestSec:)`). Tamamlamayı geri
+/// almanın kuralı yoktur: set `completed = false` ile doğrudan `WorkoutRepository.updateSet` ile kaydedilir.
 public struct CompleteSet: Sendable {
     private let repository: any WorkoutRepository
 

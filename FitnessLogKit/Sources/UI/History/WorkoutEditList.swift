@@ -161,10 +161,10 @@ private struct LimitedTextField: View {
         EditExerciseUi(id: 2, name: "Plank", type: .duration, sets: [EditSetUi(id: 3)]),
     ])
     private let previewInputs: [Int64: SetInputText] = [
-        1: SetInputText(WorkoutSet(position: 0, weightKg: 80, reps: 8), locale: .current),
-        2: SetInputText(WorkoutSet(position: 1, weightKg: 82.5, reps: 8), locale: .current),
-        -1: SetInputText(WorkoutSet(position: 2, reps: 6), locale: .current),
-        3: SetInputText(WorkoutSet(position: 0, durationSec: 90), locale: .current),
+        1: SetInputText(WorkoutSet(position: 0, weightKg: 80, reps: 8), unit: .kg, locale: .current),
+        2: SetInputText(WorkoutSet(position: 1, weightKg: 82.5, reps: 8), unit: .kg, locale: .current),
+        -1: SetInputText(WorkoutSet(position: 2, reps: 6), unit: .kg, locale: .current),
+        3: SetInputText(WorkoutSet(position: 0, durationSec: 90), unit: .kg, locale: .current),
     ]
 
     #Preview("Edit · Light") {

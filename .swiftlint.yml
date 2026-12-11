@@ -48,3 +48,5 @@ identifier_name:
   excluded:
     - id
     - db  # GRDB'nin `Database` parametresi için yerleşik adı
+    - kg  # ağırlık birimi (`WeightUnit`)
+    - lb

@@ -5,7 +5,7 @@ import Foundation
 ///
 /// Geçişler saftır: başlat `started(durationSec:now:)`, ±15 sn `adjusted(bySec:now:)`, atla = durumu `nil` yap.
 public struct RestTimerState: Sendable, Hashable {
-    /// Egzersizin dinlenme süresi yokken kullanılan varsayılan, saniye (ayarlara Adım 09'da taşınır).
+    /// Varsayılan dinlenme ayarının varsayılanı, saniye (`UserSettings.defaultRestSec`).
     public static let defaultRestSec = 90
     /// Sayaçtaki +/- düğmelerinin adımı, saniye.
     public static let adjustStepSec = 15
@@ -20,9 +20,10 @@ public struct RestTimerState: Sendable, Hashable {
         self.totalSec = totalSec
     }
 
-    /// `workoutExercise`'ın bir seti tamamlanınca başlayacak dinlenme, saniye: `restSec ?? defaultRestSec`.
-    /// `0` dinlenme yok demektir (yeni sayaç başlamaz, çalışan sayaç durdurulur).
-    public static func restSec(for workoutExercise: WorkoutExercise) -> Int {
+    /// `workoutExercise`'ın bir seti tamamlanınca başlayacak dinlenme, saniye: egzersizin `restSec`'i, yoksa
+    /// `defaultRestSec` (ayardaki varsayılan dinlenme). `0` dinlenme yok demektir (yeni sayaç başlamaz, çalışan
+    /// sayaç durdurulur).
+    public static func restSec(for workoutExercise: WorkoutExercise, defaultRestSec: Int) -> Int {
         workoutExercise.restSec ?? defaultRestSec
     }
 

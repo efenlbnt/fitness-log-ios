@@ -8,8 +8,8 @@ an offline-first workout log, rebuilt with Swift, SwiftUI and Clean Architecture
 ![Swift](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
 ![iOS](https://img.shields.io/badge/iOS-26%2B-000000?logo=apple&logoColor=white)
 
-> **Status: work in progress.** Workout logging, routines, history, progress charts and Apple Health sync work;
-> settings, units and reminders are next. See the [roadmap](#roadmap).
+> **Status: work in progress.** Workout logging, routines, history, progress charts, Apple Health sync, settings
+> (kg/lb, theme, reminders, CSV export) work; polish and the release are next. See the [roadmap](#roadmap).
 
 ## Screens
 
@@ -41,6 +41,13 @@ an offline-first workout log, rebuilt with Swift, SwiftUI and Clean Architecture
   &nbsp;
   <img src="docs/media/08-health-permission.png" width="240" alt="Apple Health permission sheet asking to write workouts">
 </p>
+<p align="center">
+  <img src="docs/media/09-settings-light.png" width="240" alt="Settings with units, appearance, language and workout defaults, light mode">
+  &nbsp;
+  <img src="docs/media/09-settings-reminder-dark.png" width="240" alt="Workout reminder with weekday buttons and time, dark mode">
+  &nbsp;
+  <img src="docs/media/09-lb-progress-light.png" width="240" alt="Progress tab showing volume in pounds, light mode">
+</p>
 
 ## What exists now
 
@@ -55,7 +62,7 @@ an offline-first workout log, rebuilt with Swift, SwiftUI and Clean Architecture
   workouts with duration and volume; a detail screen with sets, duration and total volume; editing (name, note, set
   values, add/remove sets, remove exercises; saved only on Save); delete with undo while History is on screen; save a
   past workout as a routine.
-- Progress: this week's workouts and volume, a weekly streak (weeks in a row with at least 4 training days), a
+- Progress: this week's workouts and volume, a weekly streak (weeks in a row reaching a training-days goal, 4 by default), a
   12-week volume bar chart and an estimated 1RM (Epley) line chart per exercise on a real time axis (1M / 3M / 1Y /
   All), with personal records (heaviest set, estimated 1RM, best workout volume). Records are compared with a
   floating-point tolerance, so ties and first-time exercises are not records. Finishing a workout with a new 1RM
@@ -65,6 +72,16 @@ an offline-first workout log, rebuilt with Swift, SwiftUI and Clean Architecture
   go through a persistent outbox in the same database transaction (also while sync is off), and failed writes are
   retried on the next trigger. Turning sync on sends every finished workout; turning it off keeps what was written.
   If permission is denied, Settings shows where to turn it on.
+- Settings: kg or lb everywhere (weights are always stored in kg; switching units only rewrites the text, so 135 lb
+  stays 135 lb), System / Light / Dark theme applied before the first frame, a link to the iOS per-app language
+  setting, default rest time and weekly streak goal (1–7 days).
+- Workout reminders on chosen weekdays at a chosen time (18:00 by default), skipped on days a workout was already
+  started. The next 14 days are scheduled as one-off local notifications and rebuilt on launch, on setting changes and
+  when the time zone or clock changes; the time math is pure and tested across daylight-saving changes.
+- CSV export (one row per completed set, UTF-8 with BOM, comma-separated, CRLF, RFC 4180 quoting, weights in kg,
+  protection against spreadsheet formula injection) saved with the system file exporter. In Excel with a locale that
+  uses `;` as the list separator (e.g. Turkish), open it with **Data → From Text/CSV** instead of double-clicking.
+- About: version, a link to this repository and the open-source licenses (GRDB, kept as a hand-maintained list).
 - Debug-only sample data (Settings → Developer): 12 weeks of Push/Pull/Legs workouts from a fixed seed, used for the
   screenshots; CI builds the Release configuration and checks the binary has no debug symbols.
 - Rest timer that starts when a set is completed (±15 s, skip), shown on every tab, with a haptic at zero and a local
@@ -77,7 +94,7 @@ an offline-first workout log, rebuilt with Swift, SwiftUI and Clean Architecture
 - Clean Architecture modules in a local Swift package; GRDB database with named migrations and repositories for
   exercises, workouts and routines; a clock abstraction (`AppClock`).
 - Unit tests (Swift Testing; the same contract tests run against in-memory fakes and the GRDB repositories), UI tests
-  (XCUITest) for launch, tabs, the exercise library and the start → log set → finish flow, routines (create → start, save a finished workout as a routine), history (delete → undo, edit), progress (empty state, sample data, record celebration), plus end-to-end Health sync tests against a fake gateway, SwiftLint + swift-format and a GitHub Actions workflow.
+  (XCUITest) for launch, tabs, the exercise library and the start → log set → finish flow, routines (create → start, save a finished workout as a routine), history (delete → undo, edit), progress (empty state, sample data, record celebration), settings (kg/lb round trip without drift, reminder, licenses), plus end-to-end Health sync tests against a fake gateway, SwiftLint + swift-format and a GitHub Actions workflow.
 
 ## Roadmap
 
@@ -91,7 +108,7 @@ Planned features, in order. They follow the product rules of the Android app.
 6. ~~Workout history and detail~~ (done)
 7. ~~Progress charts and personal records (estimated 1RM, weekly volume)~~ (done)
 8. ~~HealthKit (Apple Health) integration~~ (done)
-9. Settings, units and reminders
+9. ~~Settings, units and reminders~~ (done)
 10. Polish, tests, README and release
 
 ## Tech stack

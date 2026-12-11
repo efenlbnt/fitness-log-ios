@@ -12,6 +12,9 @@ import Observation
 /// set ilk görüldüğünde kayıtlı değerden kurulur; sonra yazılan metin geçerlidir (tamamlamada ipucuyla dolan
 /// değerler hariç). Setlerin en son değerleri (`sets`) burada tutulur — setlerin tek yazarı bu ViewModel'dir — ve
 /// yazmalar ile ipuçları bunlardan kurulur; böylece tike basınca son yazılan değer kaybolmaz.
+///
+/// Ağırlık alanları seçili birimde (`weightUnitChanged`) yazılır ve ayrıştırılır, kg saklanır. Birim değişince
+/// ağırlık metinleri en son değerlerden yeniden yazılır; hiçbir şey kaydedilmez (kayma yok, spec §10).
 @MainActor
 @Observable
 final class ActiveWorkoutViewModel {
@@ -29,6 +32,7 @@ final class ActiveWorkoutViewModel {
     /// Kutlama kapatılınca gösterilecek "Antrenman kaydedildi" mesajı.
     private var messageAfterCelebration: WorkoutMessage.Kind?
     private var nextMessageId = 0
+    private var weightUnit: WeightUnit = .kg
 
     /// Sıradaki son yazma; testler bekleyebilsin diye okunabilir.
     @ObservationIgnored private(set) var lastWrite: Task<Void, Never>?
@@ -37,11 +41,20 @@ final class ActiveWorkoutViewModel {
     private let clock: AppClock
     private let restTimer: RestTimer
     private let locale: Locale
+    /// Varsayılan dinlenme ayarı buradan, set tamamlanınca okunur; `nil` = `RestTimerState.defaultRestSec`.
+    private let settingsRepository: (any SettingsRepository)?
 
-    init(repository: any WorkoutRepository, clock: AppClock, restTimer: RestTimer, locale: Locale = .current) {
+    init(
+        repository: any WorkoutRepository,
+        clock: AppClock,
+        restTimer: RestTimer,
+        settingsRepository: (any SettingsRepository)? = nil,
+        locale: Locale = .current
+    ) {
         self.repository = repository
         self.clock = clock
         self.restTimer = restTimer
+        self.settingsRepository = settingsRepository
         self.locale = locale
     }
 
@@ -67,6 +80,7 @@ final class ActiveWorkoutViewModel {
         case .dialogDismissed: dialog = nil
         case .messageShown(let id): message = message?.id == id ? nil : message
         case .celebrationDismissed: dismissCelebration()
+        case .weightUnitChanged(let unit): changeWeightUnit(unit)
         }
     }
 
@@ -110,7 +124,7 @@ final class ActiveWorkoutViewModel {
         let stored = active?.workout.exercises.flatMap(\.sets) ?? []
         for set in stored where sets[set.id] == nil {
             sets[set.id] = set
-            inputs[set.id] = SetInputText(set, locale: locale)
+            inputs[set.id] = SetInputText(set, unit: weightUnit, locale: locale)
         }
         let storedIds = Set(stored.map(\.id))
         for id in sets.keys where !storedIds.contains(id) {
@@ -136,7 +150,7 @@ final class ActiveWorkoutViewModel {
         guard let stored = sets[setId], let (workoutExercise, _) = current?.locate(setId: setId) else { return }
         inputs[setId, default: SetInputText()][field] = text
         missingFields[setId]?.remove(field)
-        var updated = stored.with(field, parsedFrom: text)
+        var updated = stored.with(field, parsedFrom: text, unit: weightUnit)
         // Zorunlu bir alan boşaltılınca set artık tamamlanmış sayılamaz.
         if updated.missingFields(for: workoutExercise.exercise.type).contains(field) { updated.completed = false }
         save(updated)
@@ -160,14 +174,25 @@ final class ActiveWorkoutViewModel {
         switch CompleteSet.prepare(set, type: type, hint: hint) {
         case .completed(let completed) where unparsable.isEmpty:
             sets[setId] = completed
-            inputs[setId] = SetInputText(completed, locale: locale)
+            inputs[setId] = SetInputText(completed, unit: weightUnit, locale: locale)
             missingFields[setId] = nil
             write { [repository] in _ = try await CompleteSet(repository: repository)(set, type: type, hint: hint) }
-            restTimer.start(durationSec: RestTimerState.restSec(for: workoutExercise))
+            let defaultRestSec = settingsRepository?.current.defaultRestSec ?? RestTimerState.defaultRestSec
+            restTimer.start(durationSec: RestTimerState.restSec(for: workoutExercise, defaultRestSec: defaultRestSec))
         case .completed:
             missingFields[setId] = unparsable
         case .missingValues(let fields):
             missingFields[setId] = fields.union(unparsable)
+        }
+    }
+
+    /// Ağırlık metinlerini en son değerlerden `unit` biriminde yeniden yazar; kaydetmez.
+    private func changeWeightUnit(_ unit: WeightUnit) {
+        guard unit != weightUnit else { return }
+        weightUnit = unit
+        for (id, set) in sets {
+            inputs[id, default: SetInputText()].weight =
+                set.weightKg.map { SetInputFormat.formatWeight($0, unit: unit, locale: locale) } ?? ""
         }
     }
 

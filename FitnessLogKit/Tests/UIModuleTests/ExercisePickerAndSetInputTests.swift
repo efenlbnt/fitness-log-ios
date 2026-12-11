@@ -58,9 +58,18 @@ struct ExercisePickerAndSetInputTests {
     @Test func storedValuesAreShownInTheLocaleFormat() {
         let set = WorkoutSet(position: 0, weightKg: 82.5, reps: 8, durationSec: 90)
 
-        let text = SetInputText(set, locale: Locale(identifier: "tr_TR"))
+        let text = SetInputText(set, unit: .kg, locale: Locale(identifier: "tr_TR"))
 
         #expect(text == SetInputText(weight: "82,5", reps: "8", duration: "90"))
+    }
+
+    @Test func storedWeightIsShownInTheSelectedUnit() {
+        let set = WorkoutSet(position: 0, weightKg: 135 * WeightUnit.kgPerLb, reps: 8)
+
+        let text = SetInputText(set, unit: .lb, locale: Locale(identifier: "en_US"))
+
+        #expect(text.weight == "135")
+        #expect(set.with(.weight, parsedFrom: "135", unit: .lb).weightKg == 135 * WeightUnit.kgPerLb)
     }
 }
 

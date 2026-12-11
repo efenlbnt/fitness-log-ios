@@ -201,10 +201,33 @@ struct ProgressViewModelTests {
 
     // MARK: - Yardımcılar
 
-    private func makeViewModel() -> ProgressViewModel {
+    /// Seri hedefi ayardan gelir; değişince seri yeniden hesaplanır.
+    @Test func streakFollowsTheTargetSetting() async throws {
+        let bench = try await addLibraryExercise("Bench Press", to: exercises)
+        // Geçen hafta 2 farklı gün, bu hafta 2 farklı gün.
+        for day in [7, 8, 14, 15] {
+            try await add(bench, istanbulDate(2026, 12, day, hour: 7), weightKg: 100, reps: 5)
+        }
+        let settings = FakeSettingsRepository(initial: UserSettings(weeklyStreakTargetDays: 2))
+        let viewModel = makeViewModel(settings: settings)
+        let observation = Task { await viewModel.observeWorkouts() }
+        let settingsObservation = Task { await viewModel.observeSettings() }
+        defer {
+            observation.cancel()
+            settingsObservation.cancel()
+        }
+
+        #expect(try await loadedOverview(viewModel).streak == WeeklyStreak(weeks: 2, daysThisWeek: 2, targetDays: 2))
+
+        settings.setWeeklyStreakTargetDays(3)
+        try await eventually { (try? currentOverview(viewModel))?.streak.targetDays == 3 }
+        #expect(try currentOverview(viewModel).streak == WeeklyStreak(weeks: 0, daysThisWeek: 2, targetDays: 3))
+    }
+
+    private func makeViewModel(settings: FakeSettingsRepository? = nil) -> ProgressViewModel {
         ProgressViewModel(
-            repository: workouts, clock: .fixed(istanbulDate(2026, 12, 15, hour: 12)), calendar: historyCalendar(),
-            locale: Locale(identifier: "tr_TR"))
+            repository: workouts, clock: .fixed(istanbulDate(2026, 12, 15, hour: 12)), settingsRepository: settings,
+            calendar: historyCalendar(), locale: Locale(identifier: "tr_TR"))
     }
 
     @discardableResult

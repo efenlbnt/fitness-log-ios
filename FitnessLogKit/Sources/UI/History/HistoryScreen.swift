@@ -137,6 +137,7 @@ private struct HistoryRow: View {
     let workout: HistoryRowUi
 
     @Environment(\.locale) private var locale
+    @Environment(\.weightUnit) private var weightUnit
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -156,7 +157,9 @@ private struct HistoryRow: View {
         var parts: [String] = []
         if let duration = workout.duration { parts.append(HistoryFormat.duration(duration, locale: locale)) }
         parts.append(String(localized: "history.exerciseCount \(workout.exerciseCount)", bundle: .module))
-        if workout.volumeKg > 0 { parts.append(HistoryFormat.volume(workout.volumeKg, locale: locale)) }
+        if workout.volumeKg > 0 {
+            parts.append(HistoryFormat.volume(workout.volumeKg, unit: weightUnit, locale: locale))
+        }
         return parts.joined(separator: " · ")
     }
 }

@@ -2,6 +2,7 @@ import DataLayer
 import Domain
 import Foundation
 import UI
+import UIKit
 import UserNotifications
 
 /// Kompozisyon kökü: uygulamanın bağımlılıklarını tek yerde kurar.
@@ -16,9 +17,13 @@ final class AppContainer {
     let restNotificationScheduler: any RestNotificationScheduler
     let healthGateway: any HealthGateway
     let healthSync: any HealthSyncRepository
+    let settingsRepository: any SettingsRepository
+    let reminderScheduler: any ReminderScheduler
     /// Uygulama ömrü boyunca tek sağlık senkron çalıştırıcısı (spec §9); pencere başına değil, burada bir kez başlar
     /// (iPad'de birden çok pencere açılabilir).
     private let healthSyncTask: Task<Void, Never>
+    /// Uygulama ömrü boyunca tek hatırlatıcı çalıştırıcısı (spec §10); sağlık senkronu gibi burada bir kez başlar.
+    private let reminderTask: Task<Void, Never>
     /// `UNUserNotificationCenter.delegate` zayıf tutulduğu için burada saklanır.
     private let notificationDelegate: ForegroundNotificationSuppressor?
     #if DEBUG
@@ -27,8 +32,9 @@ final class AppContainer {
     #endif
 
     /// `-uiTesting` başlatma argümanıyla her açılışta hazır egzersizlerle yüklü bellek içi veritabanı kullanılır,
-    /// bildirim planlanmaz ve Apple Sağlık yerine hiçbir şey yazmayan izinli bir gateway ile her açılışta sıfırlanan
-    /// ayrı bir `UserDefaults` alanı kullanılır (izin diyalogları XCUITest'i bloklamasın, gerçek veri değişmesin).
+    /// bildirim (dinlenme, hatırlatıcı) planlanmaz ve Apple Sağlık yerine hiçbir şey yazmayan izinli bir gateway ile
+    /// her açılışta sıfırlanan ayrı bir `UserDefaults` alanı (ayarlar ve sağlık senkron anahtarı) kullanılır (izin
+    /// diyalogları XCUITest'i bloklamasın, gerçek veri değişmesin).
     /// Debug'da `-uiTesting -healthKitDemo` aynı kurulumu gerçek HealthKit gateway'iyle açar (elle Sağlık denemesi).
     init(clock: AppClock = .system) {
         self.clock = clock
@@ -40,6 +46,8 @@ final class AppContainer {
         #else
             let writesToRealHealth = !isUITesting
         #endif
+        let defaults = isUITesting ? Self.uiTestingDefaults() : .standard
+        settingsRepository = UserDefaultsSettingsRepository(defaults: defaults)
         do {
             let database = try isUITesting ? AppDatabase.makeInMemory() : AppDatabase.makeDefault()
             exerciseRepository = GRDBExerciseRepository(writer: database)
@@ -47,7 +55,7 @@ final class AppContainer {
             routineRepository = GRDBRoutineRepository(writer: database)
             healthSync = GRDBHealthSyncRepository(
                 writer: database,
-                defaults: isUITesting ? Self.uiTestingDefaults() : .standard,
+                defaults: defaults,
                 clock: clock
             )
             #if DEBUG
@@ -59,9 +67,11 @@ final class AppContainer {
         }
         if isUITesting {
             restNotificationScheduler = NoopRestNotificationScheduler()
+            reminderScheduler = NoopReminderScheduler()
             notificationDelegate = nil
         } else {
             restNotificationScheduler = UserNotificationRestScheduler(clock: clock)
+            reminderScheduler = UserNotificationReminderScheduler(clock: clock)
             let delegate = ForegroundNotificationSuppressor()
             UNUserNotificationCenter.current().delegate = delegate
             notificationDelegate = delegate
@@ -74,6 +84,34 @@ final class AppContainer {
         )
         // `run()` ana aktörde çalışmaz (`@concurrent`) ve iptal edilene kadar sürer.
         healthSyncTask = Task { await healthSyncRunner.run() }
+        reminderTask = Self.startReminderRunner(
+            settingsRepository: settingsRepository,
+            workoutRepository: workoutRepository,
+            scheduler: reminderScheduler,
+            clock: clock
+        )
+    }
+
+    private static func startReminderRunner(
+        settingsRepository: any SettingsRepository,
+        workoutRepository: any WorkoutRepository,
+        scheduler: any ReminderScheduler,
+        clock: AppClock
+    ) -> Task<Void, Never> {
+        let runner = ReminderRunner(
+            settingsRepository: settingsRepository,
+            workoutRepository: workoutRepository,
+            rescheduleReminders: RescheduleReminders(
+                settingsRepository: settingsRepository,
+                workoutRepository: workoutRepository,
+                scheduler: scheduler,
+                clock: clock
+            ),
+            // Gün dönümü, saat ve yaz saati değişimi; uygulama askıdayken olduysa ön plana dönünce gelir.
+            timeChangeNotifications: [.NSSystemTimeZoneDidChange, UIApplication.significantTimeChangeNotification]
+        )
+        // `run()` ana aktörde çalışmaz (`@concurrent`) ve iptal edilene kadar sürer.
+        return Task { await runner.run() }
     }
 
     private static func uiTestingDefaults() -> UserDefaults {
@@ -94,7 +132,9 @@ final class AppContainer {
             restTimer: restTimer,
             restNotificationScheduler: restNotificationScheduler,
             healthGateway: healthGateway,
-            healthSync: healthSync
+            healthSync: healthSync,
+            settingsRepository: settingsRepository,
+            reminderScheduler: reminderScheduler
         )
         #if DEBUG
             dependencies.sampleData = sampleData
@@ -134,13 +174,9 @@ private struct NoopRestNotificationScheduler: RestNotificationScheduler {
     func cancel() {}
 }
 
-/// Uygulama ön plandayken bildirimi göstermez: dinlenme bildirimi (şu an tek bildirim) yalnızca arka planda
-/// gelmeli, ön planda sayaç banner'ı zaten görünür (spec §5).
-private final class ForegroundNotificationSuppressor: NSObject, UNUserNotificationCenterDelegate {
-    func userNotificationCenter(
-        _ center: UNUserNotificationCenter,
-        willPresent notification: UNNotification
-    ) async -> UNNotificationPresentationOptions {
-        []
-    }
+/// UI testlerinde kullanılan, izin vermiş görünen ama hatırlatıcı planlamayan planlayıcı (izin diyaloğu yok).
+private struct NoopReminderScheduler: ReminderScheduler {
+    func authorizationStatus() async -> NotificationAuthorizationStatus { .authorized }
+    func requestAuthorization() async -> Bool { true }
+    func replaceReminders(at dates: [Date]) async {}
 }

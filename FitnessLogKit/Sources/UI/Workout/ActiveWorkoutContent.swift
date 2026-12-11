@@ -284,7 +284,7 @@ func formatElapsed(seconds: Int) -> String {
         ]
     )
     private let previewInputs: [Int64: SetInputText] = [
-        1: SetInputText(WorkoutSet(position: 0, weightKg: 82.5, reps: 8), locale: .current)
+        1: SetInputText(WorkoutSet(position: 0, weightKg: 82.5, reps: 8), unit: .kg, locale: .current)
     ]
     private let previewClock = AppClock.fixed(Date(timeIntervalSince1970: 1_000_000 + 754))
 

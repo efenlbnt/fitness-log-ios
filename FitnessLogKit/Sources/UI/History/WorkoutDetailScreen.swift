@@ -8,6 +8,7 @@ struct WorkoutDetailScreen: View {
     private let onDelete: () -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.weightUnit) private var weightUnit
 
     init(route: WorkoutDetailRoute, dependencies: AppDependencies, onDelete: @escaping () -> Void) {
         _viewModel = State(
@@ -41,6 +42,7 @@ struct WorkoutDetailScreen: View {
             onDelete()
             dismiss()
         }
+        .onChange(of: weightUnit, initial: true) { _, unit in viewModel.onEvent(.weightUnitChanged(unit)) }
         .task { await viewModel.observeWorkout() }
     }
 }
@@ -218,6 +220,7 @@ private struct WorkoutDetailList: View {
     let workout: WorkoutDetailUi
 
     @Environment(\.locale) private var locale
+    @Environment(\.weightUnit) private var weightUnit
 
     var body: some View {
         List {
@@ -238,7 +241,9 @@ private struct WorkoutDetailList: View {
                     }
                 }
                 LabeledContent {
-                    Text(verbatim: workout.volumeKg > 0 ? HistoryFormat.volume(workout.volumeKg, locale: locale) : "—")
+                    Text(
+                        verbatim: workout.volumeKg > 0
+                            ? HistoryFormat.volume(workout.volumeKg, unit: weightUnit, locale: locale) : "—")
                 } label: {
                     Text("workoutDetail.volume", bundle: .module)
                 }
@@ -255,7 +260,7 @@ private struct WorkoutDetailList: View {
                 Section {
                     ForEach(Array(exercise.sets.enumerated()), id: \.element.id) { index, set in
                         LabeledContent {
-                            setValuesText(set, type: exercise.type, locale: locale)
+                            setValuesText(set, type: exercise.type, unit: weightUnit, locale: locale)
                                 .monospacedDigit()
                         } label: {
                             Text("workoutDetail.set \(index + 1)", bundle: .module)

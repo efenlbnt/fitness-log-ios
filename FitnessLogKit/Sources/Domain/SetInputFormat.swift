@@ -1,15 +1,21 @@
 import Foundation
 
 /// Set alanlarına yazılan metni ayrıştırır ve değerleri alanlarda gösterilecek metne çevirir. Ayrıştırma
-/// cihaz dilinden bağımsızdır (iki ondalık ayırıcı da kabul edilir). Ağırlık her zaman kg'dır.
+/// cihaz dilinden bağımsızdır (iki ondalık ayırıcı da kabul edilir). Ağırlık alanı seçili birimde (`WeightUnit`)
+/// yazılır ve gösterilir; değer her zaman kg'dır.
 public enum SetInputFormat {
-    /// `,` veya `.` ayırıcılı, en fazla 2 ondalıklı ağırlığı ("82", "82,5", "82.25", yazarken "82,") kg olarak
-    /// ayrıştırır; baştaki/sondaki boşluk yok sayılır. Geçersizse (fazla ondalık dahil) `nil`: alan bu girdiyi
-    /// kabul etmemelidir.
-    public static func parseWeightKg(_ text: String) -> Double? {
+    /// `,` veya `.` ayırıcılı, en fazla 2 ondalıklı ağırlığı ("82", "82,5", "82.25", yazarken "82,") yazıldığı
+    /// birimde ayrıştırır; baştaki/sondaki boşluk yok sayılır. Geçersizse (fazla ondalık dahil) `nil`: alan bu
+    /// girdiyi kabul etmemelidir. Geçerlilik birimden bağımsızdır.
+    public static func parseWeight(_ text: String) -> Double? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed.wholeMatch(of: /[0-9]+([.,][0-9]{0,2})?/) != nil else { return nil }
         return Double(trimmed.replacingOccurrences(of: ",", with: "."))
+    }
+
+    /// `unit` biriminde yazılmış ağırlık (`parseWeight`) kg olarak, yuvarlanmadan ("135" lb → 61.23496995).
+    public static func parseWeightKg(_ text: String, unit: WeightUnit) -> Double? {
+        parseWeight(text).map(unit.toKg)
     }
 
     /// Pozitif tam sayı tekrarı ayrıştırır; aksi halde `nil`.
@@ -37,10 +43,10 @@ public enum SetInputFormat {
         return seconds
     }
 
-    /// En fazla 2 ondalıklı, gereksiz ondalıksız ağırlık; ondalık ayırıcı `locale`'inki: "80", "82,5" (tr),
-    /// "82.5" (en).
-    public static func formatWeight(_ weightKg: Double, locale: Locale) -> String {
-        let hundredths = Int64((weightKg * 100).rounded(.toNearestOrEven))
+    /// `unit` biriminde, en fazla 2 ondalıklı, gereksiz ondalıksız ağırlık; ondalık ayırıcı `locale`'inki: "80",
+    /// "82,5" (tr), "82.5" (en). 61.23496995 kg lb'de "135" olur (birim değişimi kaydırmaz).
+    public static func formatWeight(_ weightKg: Double, unit: WeightUnit, locale: Locale) -> String {
+        let hundredths = Int64((unit.fromKg(weightKg) * 100).rounded(.toNearestOrEven))
         let whole = hundredths / 100
         let fraction = abs(hundredths % 100)
         guard fraction != 0 else { return "\(whole)" }

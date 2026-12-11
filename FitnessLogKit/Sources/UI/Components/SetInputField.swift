@@ -57,6 +57,8 @@ struct SetInputField: View {
                     RoundedRectangle(cornerRadius: 8).strokeBorder(.red, lineWidth: 1)
                 }
             }
+            // `TextField`'ın etiket kapanışı erişilebilirlik ağacına geçmiyor (ör. birimli "Set 1 weight in lb").
+            .accessibilityLabel(label)
             .accessibilityHint(isError ? errorHint : Text(verbatim: ""))
             .focused($isFocused)
             .toolbar {

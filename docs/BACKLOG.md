@@ -21,6 +21,8 @@ Kapsam dışı ama ileride yapılabilecek fikirler. Android backlog'undan taşı
 - Antrenmanın yapıldığı saat dilimini saklama (sağlık verisindeki offset ve seyahat için) (A)
 - CSV'de gece yarısını geçen antrenman için bitiş tarihi sütunu (A)
 - Hatırlatıcı açıkken bildirim izni sistemden kaldırılırsa Ayarlar'da uyarı (A)
+- Hatırlatıcıyı uygulama öne geldiğinde de yeniden kurma (14 günlük pencere daha sık tazelensin; izin sistem Ayarları'ndan sonradan verilirse hemen planlansın)
+- Bugünün bitmiş antrenmanı Geçmiş'ten silinince bugünün hatırlatıcısını hemen geri getirme (şimdi bir sonraki tetikte: açılış, ayar veya saat değişimi; Android bildirim anında kontrol ediyordu)
 - Aktif antrenmanda yazma hatası olursa iyimser set durumunun geri döndürülmesi (A)
 - iPad'de kenar çubuğuna dönüşen sekmeler (`sidebarAdaptable`), detayda sekme çubuğunu gizleme (Android: NavigationRail) (A)
 - Dinlenme sayacının bitiş zamanını kalıcılaştırma (uygulama öldürülse de sürsün)
@@ -33,7 +35,8 @@ Kapsam dışı ama ileride yapılabilecek fikirler. Android backlog'undan taşı
 - Set/egzersiz ayrıntıları (workout events/activities), kalori ve hacim gibi ek veriler (A)
 - İzin Sağlık uygulamasından verilip Ayarlar dışında bir sekmeye dönülünce kuyruğun hemen senkronlanması (şu an Ayarlar açılınca veya sonraki kuyruk girişinde) — ön plana dönüş tetiğiyle birlikte çözülür
 - Ayarlar'daki Sağlık bölümü için XCUITest (izin kartı dahil; şimdilik ViewModel testleri + elle uçtan uca)
-- `SyncHealth` tek değerlik okumaları için gözlem yerine tek seferlik `isEnabled()` / `workout(id:)` (sadeleştirme)
+- `SyncHealth` tek değerlik okumaları için gözlem yerine tek seferlik `isEnabled()` / `workout(id:)` (sadeleştirme); aynı desen `HasWorkoutOnDate` ve `ExportWorkoutsCsv`'de
+- CSV'nin `Data`'sının da arka planda üretilmesi ve `WorkoutCsvExport`'ta metin + veri çift kopyasının kaldırılması (kişisel ölçekte etkisiz)
 
 ## iOS'a özgü fikirler
 - Dinlenme sayacı için Live Activity + Dynamic Island

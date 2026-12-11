@@ -54,9 +54,17 @@ struct RestTimerStateTests {
     @Test func restSecUsesExerciseRestOrDefault() {
         let exercise = Exercise(
             name: "Plank", muscleGroup: .core, equipment: .bodyweight, type: .duration, isCustom: false)
+        func restSec(_ exerciseRest: Int?, default defaultRest: Int) -> Int {
+            RestTimerState.restSec(
+                for: WorkoutExercise(exercise: exercise, position: 0, restSec: exerciseRest),
+                defaultRestSec: defaultRest)
+        }
 
-        #expect(RestTimerState.restSec(for: WorkoutExercise(exercise: exercise, position: 0)) == 90)
-        #expect(RestTimerState.restSec(for: WorkoutExercise(exercise: exercise, position: 0, restSec: 60)) == 60)
-        #expect(RestTimerState.restSec(for: WorkoutExercise(exercise: exercise, position: 0, restSec: 0)) == 0)
+        #expect(restSec(nil, default: 90) == 90)
+        #expect(restSec(nil, default: 150) == 150)
+        #expect(restSec(nil, default: 0) == 0)
+        // Egzersizin (rutinden gelen) dinlenmesi önceliklidir.
+        #expect(restSec(60, default: 150) == 60)
+        #expect(restSec(0, default: 150) == 0)
     }
 }

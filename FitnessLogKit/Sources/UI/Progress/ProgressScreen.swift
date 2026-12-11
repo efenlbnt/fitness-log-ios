@@ -1,18 +1,24 @@
 import Domain
 import SwiftUI
 
-/// İlerleme sekmesi (route): ViewModel'i kurar ve bitmiş antrenmanları izler.
+/// İlerleme sekmesi (route): ViewModel'i kurar, bitmiş antrenmanları ve seri hedefi ayarını izler.
 struct ProgressScreen: View {
     @State private var viewModel: ProgressViewModel
 
     init(dependencies: AppDependencies) {
         _viewModel = State(
-            initialValue: ProgressViewModel(repository: dependencies.workoutRepository, clock: dependencies.clock))
+            initialValue: ProgressViewModel(
+                repository: dependencies.workoutRepository,
+                clock: dependencies.clock,
+                settingsRepository: dependencies.settingsRepository
+            )
+        )
     }
 
     var body: some View {
         ProgressContent(state: viewModel.uiState, onEvent: viewModel.onEvent)
             .task { await viewModel.observeWorkouts() }
+            .task { await viewModel.observeSettings() }
     }
 }
 
@@ -81,9 +87,9 @@ struct ProgressContent: View {
     }
 }
 
-/// "82.5 kg" gibi kilogram metni; sayı `DisplayNumberFormat`'tan biçimli gelir.
-func progressKgText(_ formatted: String) -> Text {
-    Text("progress.kg \(formatted)", bundle: .module)
+/// "82.5 kg" / "182 lb" gibi ağırlık metni; sayı `unit` biriminde, `DisplayNumberFormat`'tan biçimli gelir.
+func progressWeightText(_ formatted: String, unit: WeightUnit) -> Text {
+    Text("progress.weight \(formatted) \(unit.symbol)", bundle: .module)
 }
 
 #if DEBUG

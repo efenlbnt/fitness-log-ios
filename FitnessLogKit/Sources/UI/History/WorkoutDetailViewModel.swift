@@ -7,8 +7,9 @@ import Observation
 ///
 /// Düzenlemeler `SaveEditedWorkout` ile kaydedilene kadar yalnızca bu ViewModel'dedir (aktif antrenmandan farklı
 /// olarak yazarken hiçbir şey yazılmaz). Alan metinleri (`name`, `note`, `inputs`, `routineName`) `onEvent` içinde
-/// senkron güncellenir ve `uiState`'in parçası değildir. Saklanan ağırlığı gösteren metin o değer olarak kaydedilir
-/// (açıp kaydetmek 2 ondalığa yuvarlayarak kaydırmaz; spec §10).
+/// senkron güncellenir ve `uiState`'in parçası değildir. Ağırlık seçili birimde (`weightUnitChanged`) yazılır, kg
+/// saklanır. Saklanan ağırlığı gösteren metin o değer olarak kaydedilir (açıp kaydetmek 2 ondalığa yuvarlayarak veya
+/// birim dönüşümüyle kaydırmaz; spec §10); birim değişince ağırlık metinleri düzenlemedeki kg'dan yeniden yazılır.
 @MainActor
 @Observable
 final class WorkoutDetailViewModel {
@@ -38,6 +39,10 @@ final class WorkoutDetailViewModel {
     @ObservationIgnored private var editBase: Workout?
     /// Düzenleme başlarken alanlar; kaydedilmemiş değişikliği bulmak için.
     @ObservationIgnored private var initialSnapshot: EditSnapshot?
+    /// Düzenlemedeki ağırlıklar kg, `EditSetUi.id`'ye göre; boş alanın kaydı yok. Metin değişince güncellenir;
+    /// kaydedilen ve birim değişince metne yazılan değer budur.
+    @ObservationIgnored private var editedWeightsKg: [Int64: Double] = [:]
+    @ObservationIgnored private var weightUnit: WeightUnit = .kg
     @ObservationIgnored private var nextAddedSetId: Int64 = -1
     @ObservationIgnored private var nextMessageId = 0
 
@@ -105,6 +110,7 @@ final class WorkoutDetailViewModel {
             isDeletionRequested = true
         case .dialogDismissed: dialog = nil
         case .messageDismissed(let id): if message?.id == id { message = nil }
+        case .weightUnitChanged(let unit): changeWeightUnit(unit)
         }
     }
 
@@ -125,6 +131,7 @@ final class WorkoutDetailViewModel {
         switch event {
         case .setTextChanged(let setId, let field, let text):
             inputs[setId, default: SetInputText()][field] = text
+            if field == .weight { editedWeightsKg[setId] = weightKg(text, stored: storedWeightKg(setId: setId)) }
             updateSet(setId) { $0.missingFields.remove(field) }
         case .addSetTapped(let workoutExerciseId):
             guard let index = edit?.exercises.firstIndex(where: { $0.id == workoutExerciseId }) else { return }
@@ -135,6 +142,7 @@ final class WorkoutDetailViewModel {
                 edit?.exercises[index].sets.removeAll { $0.id == setId }
             }
             inputs[setId] = nil
+            editedWeightsKg[setId] = nil
         case .removeExerciseTapped(let workoutExerciseId):
             edit?.exercises.removeAll { $0.id == workoutExerciseId }
         default: break
@@ -157,8 +165,10 @@ final class WorkoutDetailViewModel {
         name = workout.name ?? ""
         note = workout.note ?? ""
         inputs = [:]
+        editedWeightsKg = [:]
         for set in workout.exercises.flatMap(\.sets) {
-            inputs[set.id] = SetInputText(set, locale: locale)
+            inputs[set.id] = SetInputText(set, unit: weightUnit, locale: locale)
+            editedWeightsKg[set.id] = set.weightKg
         }
         edit = WorkoutEditUi(
             exercises: workout.exercises.map { exercise in
@@ -177,6 +187,7 @@ final class WorkoutDetailViewModel {
         editBase = nil
         initialSnapshot = nil
         inputs = [:]
+        editedWeightsKg = [:]
         dialog = nil
     }
 
@@ -279,7 +290,7 @@ extension WorkoutDetailViewModel {
                 let text = inputs[setRow.id] ?? SetInputText()
                 switch row.type {
                 case .weightReps, .bodyweightReps:
-                    set.weightKg = weightKg(text.weight, stored: stored?.weightKg)
+                    set.weightKg = editedWeightsKg[setRow.id]
                     set.reps = SetInputFormat.parseReps(text.reps)
                 case .duration:
                     set.durationSec = SetInputFormat.parseDurationSec(text.duration)
@@ -291,10 +302,30 @@ extension WorkoutDetailViewModel {
         return workout
     }
 
-    /// Metin saklanan değeri gösteriyorsa o değer (yuvarlanarak kaymaz), değilse ayrıştırılmış metin.
+    /// Seçili birimde yazılmış metnin kg değeri: metin saklanan değeri gösteriyorsa o değer (yuvarlanarak veya birim
+    /// dönüşümüyle kaymaz), değilse ayrıştırılmış metin.
     private func weightKg(_ text: String, stored: Double?) -> Double? {
-        if let stored, text == SetInputFormat.formatWeight(stored, locale: locale) { return stored }
-        return SetInputFormat.parseWeightKg(text)
+        if let stored, text == SetInputFormat.formatWeight(stored, unit: weightUnit, locale: locale) { return stored }
+        return SetInputFormat.parseWeightKg(text, unit: weightUnit)
+    }
+
+    private func storedWeightKg(setId: Int64) -> Double? {
+        editBase?.exercises.lazy.flatMap(\.sets).first { $0.id == setId }?.weightKg
+    }
+
+    /// Açık düzenleyicinin ağırlık metinlerini `unit` biriminde yeniden yazar; başlangıç durumu da aynı şekilde
+    /// yazılır ki birim değişimi tek başına kaydedilmemiş değişiklik sayılmasın. Hiçbir şey kaydedilmez.
+    private func changeWeightUnit(_ unit: WeightUnit) {
+        guard unit != weightUnit else { return }
+        weightUnit = unit
+        guard edit != nil else { return }
+        for (id, kg) in editedWeightsKg {
+            inputs[id]?.weight = SetInputFormat.formatWeight(kg, unit: unit, locale: locale)
+        }
+        for set in editBase?.exercises.flatMap(\.sets) ?? [] {
+            guard let kg = set.weightKg else { continue }
+            initialSnapshot?.inputs[set.id]?.weight = SetInputFormat.formatWeight(kg, unit: unit, locale: locale)
+        }
     }
 
     private func snapshot() -> EditSnapshot {
@@ -332,5 +363,5 @@ private struct EditSnapshot: Equatable {
     let name: String
     let note: String
     let rows: [[Int64]]
-    let inputs: [Int64: SetInputText]
+    var inputs: [Int64: SetInputText]
 }
