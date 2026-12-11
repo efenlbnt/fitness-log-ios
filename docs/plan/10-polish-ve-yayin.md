@@ -21,10 +21,10 @@ Gruplar sırayla yürür (A → B → C). Aynı gruptaki görevler paralel ajanl
 - [x] **T5** · `code-reviewer` — Adımın diff'ini incele; kritik bulgular ilgili ajana düzelttirilir.
 
 ## Kabul kriterleri
-- [ ] `v1.0.0` tag'i ile GitHub Release oluştu (ve seçilen dağıtım çalışıyor)
+- [x] `v1.0.0` tag'i ile GitHub Release oluştu (ve seçilen dağıtım çalışıyor)
 - [x] README'de en az 4 ekran görüntüsü ve 1 GIF
 - [x] SwiftLint/swift-format uyarısı yok
-- [ ] Lint, test ve build yeşil (yerelde ve CI'da)
+- [x] Lint, test ve build yeşil (yerelde ve CI'da)
 - [x] `docs/PROGRESS.md` güncellendi
 
 ## Kullanıcıdan beklenen
